@@ -6,6 +6,7 @@ Users' scores remain unavailable until identity-verified voting is implemented.
 """
 import math
 
+from django.views.decorators.http import require_safe
 from criteria_v2.registry import axes_for
 from criteria_v2.sufficiency_contract_v208 import MIN_SUFFICIENT_EXPERIENCES
 
@@ -152,3 +153,23 @@ def company_matches(scorecard, minimums, *, coverage='all'):
         source_matches(source, scorecard['kind'], minimums, coverage=coverage)
         for source in scorecard['sources'].values()
     )
+
+
+@require_safe
+def public_scorecard_api(request, pk):
+    """Public, read-only JSON for one company, with no private evidence fields."""
+    from django.http import JsonResponse
+    from django.shortcuts import get_object_or_404
+    from companies.models import Company
+
+    kind = request.GET.get('kind', 'work')
+    if kind not in ('work', 'interview'):
+        return JsonResponse({'error': 'invalid_kind'}, status=400)
+    company = get_object_or_404(Company, pk=pk)
+    output = public_scorecard(company, kind)
+    response = JsonResponse(output, json_dumps_params={'ensure_ascii': False})
+    # A release may be revoked between requests; do not cache an old verdict.
+    response['Cache-Control'] = 'private, no-store, max-age=0'
+    response['X-Robots-Tag'] = 'noindex, noarchive'
+    response['Referrer-Policy'] = 'no-referrer'
+    return response
