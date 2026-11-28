@@ -96,3 +96,64 @@ class ExperienceReviewEvent(models.Model):
 
     def __str__(self):
         return f'{self.experience_id}: {self.review_field} → {self.decision}'
+
+
+class ExperienceJobFamilyEvent(models.Model):
+    """Append-only, reviewed work-family assignment pinned to the source and title.
+
+    This decision is about scope selection, not rights, source attribution,
+    score approval or a company release. A title/source change makes it stale.
+    """
+    from .job_families_v211 import FAMILY_CHOICES, JOB_FAMILY_VERSION
+
+    experience = models.ForeignKey(
+        PublicExperience, on_delete=models.PROTECT, related_name='job_family_events')
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='job_family_review_events')
+    version = models.CharField(max_length=24, default=JOB_FAMILY_VERSION, editable=False)
+    family = models.CharField(max_length=40, choices=FAMILY_CHOICES)
+    source_content_sha256 = models.CharField(max_length=64, editable=False)
+    job_title_sha256 = models.CharField(max_length=64, editable=False)
+    reason = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at', '-pk')
+        indexes = [models.Index(fields=['experience', '-created_at'], name='wi_job_family_exp_ts')]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        from .job_families_v211 import FAMILY_KEYS, JOB_FAMILY_VERSION, job_title_digest
+        errors = {}
+        if self.pk is not None:
+            errors['family'] = 'Job-family decisions are append-only; record a new decision.'
+        if not self.experience_id:
+            errors['experience'] = 'An existing work experience is required.'
+        else:
+            exp = self.experience
+            if exp.source_kind != 'work':
+                errors['experience'] = 'Interview experiences cannot be assigned work families.'
+            if self.source_content_sha256 != exp.content_sha256:
+                errors['source_content_sha256'] = 'Source content changed; refresh this decision.'
+            if self.job_title_sha256 != job_title_digest(exp.job_title):
+                errors['job_title_sha256'] = 'Job title changed; refresh this decision.'
+        if self.version != JOB_FAMILY_VERSION:
+            errors['version'] = 'Unsupported taxonomy version.'
+        if self.family not in FAMILY_KEYS | {'unknown'}:
+            errors['family'] = 'Unknown job-family key.'
+        if len((self.reason or '').strip()) < 12:
+            errors['reason'] = 'Explain the human determination in at least 12 characters.'
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        if self.pk is not None:
+            raise ValueError('Job-family events are append-only.')
+        with transaction.atomic():
+            PublicExperience.objects.select_for_update().get(pk=self.experience_id)
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError('Job-family events are append-only.')
