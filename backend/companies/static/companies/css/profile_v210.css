@@ -3024,3 +3024,12 @@ a.company-summary-score:focus-visible{outline:3px solid var(--teal);outline-offs
 .company-v210 .profile-footer{padding:40px 20px;background:#07577d;color:#fff}
 .company-v210 .profile-footer a{color:#fff;margin-inline:10px}
 @media(max-width:900px){.company-v210 .profile-pair,.company-v210 .profile-static-note{grid-template-columns:1fr;padding-inline:13px}.company-v210 .company-hero{margin-inline:13px}}
+
+/* v2.1 audited work-family scope controls; no silent occupational inference. */
+.company-v210 .profile-job-family{margin:20px 0;border:1px solid #d7e8eb;border-radius:13px;padding:15px;background:#f6fafc}
+.company-v210 .profile-job-family form{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.company-v210 .profile-job-family label{display:grid;gap:6px;font-weight:700;color:#18596a;flex:1;min-width:min(240px,100%)}
+.company-v210 .profile-job-family select,.company-v210 .profile-job-family button{padding:9px 12px;border-radius:9px;font:inherit;border:1px solid #a9c7d0}
+.company-v210 .profile-job-family select{background:white;max-width:100%}
+.company-v210 .profile-job-family button{background:#07577d;color:#fff;cursor:pointer}
+.company-v210 .profile-job-family p{font-size:13px;line-height:1.9;color:#596d7e;margin:12px 0 0}
