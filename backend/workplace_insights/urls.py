@@ -23,6 +23,8 @@ urlpatterns=[
     path('internal/companies/<str:pk>/five-criteria/', dual_legacy_bridge.historical_preview, name='company-five-criteria-private-preview'),
     path('internal/companies/compare-five-criteria/', dual_legacy_bridge.historical_compare, name='company-five-criteria-private-compare'),
     path('internal/companies/analytics-five-criteria/', dual_legacy_bridge.historical_analytics, name='company-five-criteria-private-analytics'),
+    path('evaluation-guide/', company_views.evaluation_guide, name='evaluation-guide'),
+    path('how-it-works/', company_views.how_it_works, name='how-it-works'),
     path('map/', company_views.company_map, name='company-map'),
     path('api/locations.geojson',company_views.approved_geojson,name='verified-company-locations'),
 ]
