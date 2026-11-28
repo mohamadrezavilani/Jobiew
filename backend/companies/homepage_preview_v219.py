@@ -44,15 +44,12 @@ def authorize_home_preview(request):
 
 
 
-def homepage_context(request):
-    """Public-listable Company metadata only; no score or private review query."""
-    q = (request.GET.get('q') or '').strip()[:100]
-    mode = request.GET.get('mode', 'work')
-    mode = mode if mode in ('work', 'interview') else 'work'
-    sort = request.GET.get('sort', 'most')
-    sort = sort if sort in ('most', 'name') else 'most'
-    verified = request.GET.get('verified') == '1'
-    has_records = request.GET.get('has_records') == '1'
+def directory_queryset(*, q='', mode='work', verified=False, has_records=False):
+    """Canonical source-safe company queryset for legacy home and v2.1 filters.
+
+    Source counters are never trusted; all archive counts are computed from
+    currently public-listable metadata with one distinct experience per row.
+    """
     # Match the existing public company-detail archive visibility policy.
     # The imported `source_*_count` is not authoritative: it can include
     # duplicate, blocked or rejected items that must not be counted here.
@@ -72,6 +69,19 @@ def homepage_context(request):
     queryset = queryset.annotate(experience_count=Count('experiences', filter=public_rows, distinct=True))
     if has_records:
         queryset = queryset.filter(experience_count__gt=0)
+    return queryset
+
+
+def homepage_context(request):
+    """Public-listable Company metadata only; no score or private review query."""
+    q = (request.GET.get('q') or '').strip()[:100]
+    mode = request.GET.get('mode', 'work')
+    mode = mode if mode in ('work', 'interview') else 'work'
+    sort = request.GET.get('sort', 'most')
+    sort = sort if sort in ('most', 'name') else 'most'
+    verified = request.GET.get('verified') == '1'
+    has_records = request.GET.get('has_records') == '1'
+    queryset = directory_queryset(q=q, mode=mode, verified=verified, has_records=has_records)
     if sort == 'most':
         queryset = queryset.order_by('-experience_count', 'display_name', 'pk')
     else:

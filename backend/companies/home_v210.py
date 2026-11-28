@@ -7,15 +7,16 @@ import math
 import os
 from decimal import Decimal, ROUND_HALF_UP
 
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from .homepage_preview_v219 import (
-    apply_homepage_headers, authorize_home_preview, homepage_context,
+    apply_homepage_headers, authorize_home_preview,
 )
 from .public_scorecard_v210 import public_scorecard
+from .discovery_v211 import InvalidDiscoveryFilter, discovery_context
 
 
 def _numeric_average(axes):
@@ -53,10 +54,14 @@ def preview(request):
         raise Http404('New homepage preview disabled')
     # Reuse all pre-existing staging-host, HTTPS and staff permission gates.
     authorize_home_preview(request)
-    context = homepage_context(request)
+    try:
+        context = discovery_context(request)
+    except InvalidDiscoveryFilter as error:
+        return HttpResponseBadRequest(str(error))
     cards = []
     for company in context['page'].object_list:
-        result = public_scorecard(company, context['mode'])
+        result = (context['scorecards'].get(company.pk) or
+                  public_scorecard(company, context['mode'], family=context['job_family']))
         ai = result['sources']['ai']
         polygon, points = _hexagon(ai)
         cards.append({
@@ -66,9 +71,6 @@ def preview(request):
             'polygon': polygon,
             'points': points,
         })
-    context.update({
-        'cards': cards,
-        'company_count': context['page'].paginator.count,
-    })
+    context.update({'cards': cards})
     response = render(request, 'companies/home_v210.html', context)
     return apply_homepage_headers(response, private=True)
