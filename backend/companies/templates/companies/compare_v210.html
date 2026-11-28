@@ -1,0 +1,92 @@
+{% load static %}
+<!doctype html><html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="description" content="مقایسهٔ شرکت‌های فناوری بر اساس امتیازهای شش‌معیاری واقعاً منتشرشده و کفایت داده در جابیو.">
+<title>مقایسهٔ شرکت‌ها | جابیو</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}">
+<link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
+<link rel="stylesheet" href="{% static 'companies/css/compare_v210.css' %}">
+<script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
+</head>
+<body class="compare-v210">
+<a class="skip" href="#main-content">رفتن به محتوای اصلی</a>
+<header class="top">
+<a href="{% url 'company-index' %}" aria-label="جابیو، صفحهٔ اصلی"><img src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="134" height="44"></a>
+<nav><a href="{% url 'company-index' %}">کشف شرکت‌ها</a><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a></nav>
+</header>
+<main id="main-content" class="shell">
+ <div class="heading">
+  <div><p class="eyebrow">شناخت بهتر، انتخاب آگاهانه‌تر</p><h1>مقایسهٔ شرکت‌ها</h1>
+  <p class="intro">حداکثر سه شرکت را با معیارهای یکسان مقایسه کن. هر امتیاز فقط از تحلیل‌های دارای مجوز نمایش عمومی گرفته می‌شود؛ نبود اطلاعات امتیاز صفر نیست.</p></div>
+  <div class="kind" role="group" aria-label="نوع تجربه">
+    <a href="{{ choose_work_url }}"{% if mode == 'work' %} aria-current="page" class="selected"{% endif %}>شرایط کاری</a>
+    <a href="{{ choose_interview_url }}"{% if mode == 'interview' %} aria-current="page" class="selected"{% endif %}>شرایط مصاحبه</a>
+  </div>
+ </div>
+ <section class="panel" aria-label="شرکت‌های انتخاب‌شده">
+  <h2>شرکت‌های انتخاب‌شده <small>({{ selected|length }} از ۳)</small></h2>
+  <div class="selected-list">
+  {% for entry in selected %}
+   <div class="selected-company">
+    <div><h3><a href="{% url 'company-detail' entry.company.pk %}">{{ entry.company.display_name }}</a></h3>
+     {% if entry.ai.available %}<div class="mean">{{ entry.mean }} <small>از ۱۰ · میانگین {{ entry.scored_axes }} محور دارای داده</small></div>
+     {% else %}<p class="missing">بدون امتیاز منتشرشده برای این نوع تجربه</p>{% endif %}
+    </div>
+    <a class="remove" href="{{ entry.remove_url }}" aria-label="حذف {{ entry.company.display_name }} از مقایسه">حذف از مقایسه</a>
+   </div>
+  {% empty %}
+   <p class="empty">برای شروع، یک شرکت از نتایج پایین انتخاب کن.</p>
+  {% endfor %}
+  </div>
+ </section>
+ {% if selected %}
+ <section class="panel score-panel" aria-labelledby="comparison-heading">
+  <h2 id="comparison-heading">مقایسهٔ شش معیار {% if mode == 'work' %}شرایط کاری{% else %}مصاحبه{% endif %}</h2>
+  <p class="hint">عدد بالاتر به معنی تجربهٔ مطلوب‌تر در همان معیار است. «اطلاعات ناقص» یعنی ۱ تا ۵ متن مرتبط، و «کافی» یعنی دست‌کم ۶ متن مرتبط. اعداد برآورد مبتنی بر تجربه‌ها هستند، نه رتبه‌بندی قطعی شرکت‌ها.</p>
+  <div class="matrix-wrap"><table>
+   <thead><tr><th scope="col">معیار ارزیابی</th>
+    {% for entry in selected %}<th scope="col">{{ entry.company.display_name }}</th>{% endfor %}
+   </tr></thead>
+   <tbody>
+   {% for row in rows %}
+    <tr><th scope="row"><strong>{{ row.label }}</strong><small>{{ row.description }}</small></th>
+     {% for cell in row.cells %}
+      <td>{% if cell.score != None %}
+       <div class="score">{{ cell.score }} <small>/ ۱۰</small></div>
+       <div class="bar" aria-hidden="true"><span style="width:{% widthratio cell.score 10 100 %}%"></span></div>
+       <small class="sufficiency">{% if cell.sufficiency == 'sufficient' %}اطلاعات کافی{% else %}اطلاعات ناقص{% endif %} · {{ cell.count }} متن مرتبط</small>
+       {% else %}<span class="no-data">بدون داده</span>{% endif %}</td>
+     {% endfor %}
+    </tr>
+   {% endfor %}
+   </tbody>
+  </table></div>
+  <p class="disclaimer">در این نسخه فقط منبع «تحلیل متن‌ها» قابل مقایسه است. امتیاز مستقیم کاربران، پس از تکمیل فرایند احراز هویت و رأی‌دهی، در یک بخش جدا اضافه می‌شود؛ امتیازهای دو منبع با هم ترکیب نخواهند شد.</p>
+ </section>
+ {% endif %}
+ <section class="panel candidate-panel">
+  <h2>{% if has_slots %}افزودن شرکت به مقایسه{% else %}سه شرکت انتخاب شده‌اند{% endif %}</h2>
+  {% if has_slots %}
+   <form action="{% url 'company-compare' %}" method="get" class="search-form" role="search">
+    <input type="hidden" name="kind" value="{{ mode }}">
+    {% for entry in selected %}<input type="hidden" name="c" value="{{ entry.company.pk }}">{% endfor %}
+    <label for="company-query">جست‌وجوی نام شرکت</label>
+    <input id="company-query" type="search" name="q" maxlength="100" value="{{ search }}" placeholder="نام شرکت را وارد کن">
+    <button type="submit">جست‌وجو</button>
+   </form>
+   <ul class="candidate-list">
+   {% for item in options %}
+    <li><span>{{ item.company.display_name }}</span><a href="{{ item.add_url }}" aria-label="افزودن {{ item.company.display_name }} به مقایسه">افزودن</a></li>
+   {% empty %}<li class="empty">شرکت دیگری با این جست‌وجو پیدا نشد.</li>{% endfor %}
+   </ul>
+   <nav class="pagination" aria-label="صفحه‌بندی نتایج">
+    {% if previous_url %}<a href="{{ previous_url }}">صفحهٔ قبل</a>{% endif %}
+    <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+    {% if next_url %}<a href="{{ next_url }}">صفحهٔ بعد</a>{% endif %}
+   </nav>
+  {% else %}<p>برای افزودن شرکت دیگری ابتدا یکی از شرکت‌های انتخاب‌شده را حذف کن.</p>{% endif %}
+ </section>
+</main>
+<footer class="footer"><p>جابیو · مقایسه با توجه به حجم و کفایت داده‌ها</p><nav><a href="{% url 'evaluation-guide' %}">معنای معیارها</a><a href="{% url 'how-it-works' %}">روش کار جابیو</a></nav></footer>
+</body></html>
