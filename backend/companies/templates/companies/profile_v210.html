@@ -18,7 +18,7 @@
  <a href="{% url 'company-index' %}">کشف شرکت‌ها</a>
  <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
  <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a>
-</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}">پروفایل فعلی شرکت</a></div></header>
+</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}">پروفایل فعلی شرکت</a><a class="btn" href="{% url 'company-compare' %}?c={{ company.pk|urlencode }}">مقایسهٔ این شرکت</a></div></header>
 <p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی؛ اطلاعات شرکت و نمره‌ها فقط از دیتابیس و تصمیم‌های انتشار فعلی می‌آیند. نمونه‌های ساختگی وارد این صفحه نمی‌شوند.</p>
 <main id="main-content">
 <nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="{% url 'company-index' %}">شرکت‌ها</a> / <span>{{ company.display_name }}</span></nav>
