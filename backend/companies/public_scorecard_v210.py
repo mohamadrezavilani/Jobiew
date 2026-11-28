@@ -44,6 +44,7 @@ def blank_source(kind):
     axes = [_axis(kind, official) for official in axes_for(kind)]
     return {
         'available': False,
+        'coverage_count': 0,
         'scored_axes': 0,
         'full_coverage': False,
         'all_sufficient': False,
@@ -74,8 +75,12 @@ def approved_ai_source(kind, summary):
         return blank_source(kind)
     axes = [_axis(kind, axis, lookup[axis.key], threshold=threshold) for axis in expected]
     evaluated = [item for item in axes if item['score'] is not None]
+    distinct_coverage = scope.get('used_experience_count', 0)
+    if type(distinct_coverage) is not int or distinct_coverage < 0:
+        distinct_coverage = 0
     return {
         'available': bool(evaluated),
+        'coverage_count': distinct_coverage,
         'scored_axes': len(evaluated),
         'full_coverage': len(evaluated) == len(expected),
         'all_sufficient': all(item['sufficiency'] == 'sufficient' for item in axes),
@@ -83,18 +88,27 @@ def approved_ai_source(kind, summary):
     }
 
 
-def public_scorecard(company, kind):
-    """Read the live release snapshot, not the private scoring table.
+def public_scorecard(company, kind, *, family=None):
+    """Read only released scores; optional work family must be reviewed & current.
 
-    In particular the absence of public approval must return only blank values.
+    Selecting a family never filters a global mean. It rebuilds the scope using
+    only released per-experience rows pinned to that family.
     """
     from criteria_v2.publication_state_v231 import company_publication_state
     axes_for(kind)  # fail closed on invalid kinds
-    state = company_publication_state(company)
-    summary = (state['visible'].get(kind) if state.get('visible_now') else None)
+    if family is not None:
+        from experiences.job_families_v211 import FAMILY_KEYS
+        if kind != 'work' or family not in FAMILY_KEYS:
+            raise ValueError('Job-family filter is supported only for work.')
+        from .family_scorecard_v211 import published_family_summary
+        summary = published_family_summary(company, family)
+    else:
+        state = company_publication_state(company)
+        summary = (state['visible'].get(kind) if state.get('visible_now') else None)
     return {
         'company_id': company.pk,
         'kind': kind,
+        'job_family': family,
         'sources': {
             'ai': approved_ai_source(kind, summary),
             'users': blank_source(kind),
@@ -165,8 +179,12 @@ def public_scorecard_api(request, pk):
     kind = request.GET.get('kind', 'work')
     if kind not in ('work', 'interview'):
         return JsonResponse({'error': 'invalid_kind'}, status=400)
+    family = (request.GET.get('family') or '').strip() or None
+    from experiences.job_families_v211 import FAMILY_KEYS
+    if family is not None and (kind != 'work' or family not in FAMILY_KEYS):
+        return JsonResponse({'error': 'invalid_job_family'}, status=400)
     company = get_object_or_404(Company, pk=pk)
-    output = public_scorecard(company, kind)
+    output = public_scorecard(company, kind, family=family)
     response = JsonResponse(output, json_dumps_params={'ensure_ascii': False})
     # A release may be revoked between requests; do not cache an old verdict.
     response['Cache-Control'] = 'private, no-store, max-age=0'
