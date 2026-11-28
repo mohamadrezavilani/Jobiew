@@ -151,7 +151,8 @@ class ExperienceJobFamilyEvent(models.Model):
         if self.pk is not None:
             raise ValueError('Job-family events are append-only.')
         with transaction.atomic():
-            PublicExperience.objects.select_for_update().get(pk=self.experience_id)
+            current = PublicExperience.objects.select_for_update().get(pk=self.experience_id)
+            self.experience = current  # Revalidate against the locked current source/title.
             self.full_clean()
             return super().save(*args, **kwargs)
 
