@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
-from .models import ExperienceReviewEvent, PublicExperience
+from .models import ExperienceReviewEvent, PublicExperience, ExperienceJobFamilyEvent
+from .job_families_v211 import job_title_digest
 
 
 @admin.register(PublicExperience)
@@ -49,6 +50,34 @@ class ExperienceReviewEventAdmin(admin.ModelAdmin):
             raise ValueError('Review history cannot be edited; create another decision.')
         obj.reviewer = request.user
         obj.save()
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ExperienceJobFamilyEvent)
+class ExperienceJobFamilyEventAdmin(admin.ModelAdmin):
+    """One-step manual assignment, never silently guessed from a job title."""
+    list_display = ('experience', 'family', 'version', 'reviewer', 'created_at')
+    list_filter = ('family', 'created_at')
+    search_fields = ('experience__job_title', 'experience__company__display_name',
+                     'experience__source_url')
+    autocomplete_fields = ('experience',)
+    fields = ('experience', 'family', 'reason')
+    list_select_related = ('experience', 'reviewer')
+    list_per_page = 40
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            raise ValueError('Job-family history is append-only; create a new decision.')
+        current = PublicExperience.objects.get(pk=obj.experience_id)
+        obj.reviewer = request.user
+        obj.source_content_sha256 = current.content_sha256
+        obj.job_title_sha256 = job_title_digest(current.job_title)
+        obj.save()  # Locks/rechecks source in its own atomic transaction.
 
     def has_change_permission(self, request, obj=None):
         return False
