@@ -112,6 +112,5 @@ class HomepageV210PreviewTests(TestCase):
                          'jobiew_company_standalone.html'):
                 self.assertNotIn(item, content)
         js = Path(finders.find('companies/js/home_v210.js')).read_text(encoding='utf8')
-        self.assertIn('verified', js.lower()) if False else None
         self.assertIn('body.dataset.geojsonUrl', js)
         self.assertIn('maplibre', js.lower())
