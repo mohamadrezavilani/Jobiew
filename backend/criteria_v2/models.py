@@ -341,6 +341,12 @@ class CriteriaPublicScoreSnapshot(models.Model):
             errors['data'] = 'Snapshot must contain exactly six safe, numeric public axes.'
         if not re.fullmatch(r'[0-9a-f]{64}', self.fingerprint or ''):
             errors['fingerprint'] = 'Immutable snapshot requires a SHA256 digest.'
+        elif (self.release_event_id and self.source_kind in ('work', 'interview')
+              and isinstance(self.data, dict)):
+            from .public_snapshot_v212 import snapshot_fingerprint
+            if self.fingerprint != snapshot_fingerprint(
+                    self.release_event_id, self.source_kind, self.family, self.data):
+                errors['fingerprint'] = 'Digest must match this released scope exactly.'
         if errors:
             raise ValidationError(errors)
 
