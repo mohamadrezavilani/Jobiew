@@ -95,10 +95,8 @@ def capture_current_ai_snapshot(company, *, kind='work', family=None, apply=Fals
             return {'eligible': False, 'created': False, 'reason': 'no_released_scores'}
         fingerprint = snapshot_fingerprint(release.pk, kind, family, payload)
         previous = (CriteriaPublicScoreSnapshot.objects.filter(
-            company=company, kind__isnull=True) if False else
-            CriteriaPublicScoreSnapshot.objects.filter(
-                company=company, source_kind=kind, source='ai',
-                family=family or '')
+            company=company, source_kind=kind, source='ai',
+            family=family or '')
             .order_by('-captured_at', '-pk').first())
         if previous is not None and previous.fingerprint == fingerprint:
             return {'eligible': True, 'created': False,
