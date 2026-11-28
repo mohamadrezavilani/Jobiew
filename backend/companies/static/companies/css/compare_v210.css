@@ -1,0 +1,54 @@
+/* Jobiew v2.1: genuine public score comparison; Persian RTL, shared blue/teal palette. */
+:root{--navy:#07577d;--blue:#2876b9;--teal:#21a6a0;--bg:#f4f7fb;--ink:#23354b;--muted:#65758a;--line:#e3eaf1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazir,Arial,sans-serif;line-height:1.85}
+a{color:var(--navy);text-underline-offset:3px}
+a:hover{text-decoration:underline}
+.skip{position:absolute;top:-90px;z-index:5;padding:9px 14px;background:#fff}
+.skip:focus{top:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:15px max(24px,calc((100vw - 1160px)/2));background:white;border-bottom:1px solid var(--line)}
+.top nav{display:flex;gap:20px;flex-wrap:wrap}.top nav a{text-decoration:none}
+.shell{max-width:1180px;margin:0 auto;padding:22px 20px 48px}
+.heading{display:flex;align-items:start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.heading h1{font-size:clamp(25px,3vw,38px);margin:3px 0 10px}
+.eyebrow{color:#087d86;font-size:13px;font-weight:bold}
+.intro{max-width:770px;color:#52657a;margin:0 0 20px}
+.kind{display:flex;gap:8px;flex-wrap:wrap}
+.kind a{padding:9px 14px;border:1px solid #cadce6;border-radius:10px;text-decoration:none;background:white;font-weight:bold}
+.kind .selected{background:var(--navy);color:white;border-color:var(--navy)}
+.panel{background:white;border:1px solid var(--line);border-radius:17px;padding:22px;margin:20px 0;box-shadow:0 6px 30px #183c5a08}
+.panel h2{font-size:19px;margin:0 0 17px}
+.panel h2 small{font-size:13px;color:var(--muted)}
+.selected-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.selected-company{background:#f7fbfd;border:1px solid #d8e8ec;border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;min-height:156px;gap:12px}
+.selected-company h3{margin:0 0 6px;font-size:17px}
+.selected-company .mean{font-weight:800;font-size:25px;color:#06787d}
+.selected-company .mean small{font-size:12px;font-weight:400;color:#637688;display:block}
+.remove{font-size:12px;align-self:end;padding:5px 9px;border:1px solid #ccdce5;border-radius:8px}
+.empty,.missing,.hint,.disclaimer{color:#617588}
+.disclaimer{font-size:13px;margin:17px 0 0}
+.matrix-wrap{overflow:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;min-width:660px}
+th,td{border-bottom:1px solid var(--line);padding:14px;vertical-align:top;text-align:right}
+thead th{background:#f0f7f9;position:sticky;top:0;color:var(--navy)}
+tbody th{width:30%;font-weight:600}
+tbody th small{display:block;font-weight:400;font-size:12px;color:#718092;margin-top:4px}
+tbody td{width:23.33%}
+.score{font-size:22px;font-weight:bold;color:#085d78}.score small{font-size:12px;color:#6f8490;font-weight:400}
+.bar{height:7px;width:100%;border-radius:7px;background:#e5eff2;overflow:hidden;margin:6px 0}
+.bar span{display:block;height:100%;border-radius:7px;background:var(--teal)}
+.sufficiency,.no-data{font-size:12px;color:#627c8c}
+.no-data{font-size:15px;font-weight:bold;color:#6e7d8a}
+.search-form{display:flex;align-items:center;flex-wrap:wrap;gap:11px}
+.search-form label{font-size:14px;font-weight:bold}
+.search-form input{flex:1;min-width:190px}
+.search-form input,.search-form button{border-radius:10px;border:1px solid #cbd9e4;padding:10px 12px;font:inherit}
+.search-form button{background:var(--navy);color:white;cursor:pointer;padding:10px 20px}
+.candidate-list{padding:0;margin:17px 0 0;list-style:none}
+.candidate-list li{padding:10px 5px;display:flex;justify-content:space-between;align-items:center;gap:15px;border-bottom:1px solid #edf0f3}
+.candidate-list a{border:1px solid #bfd4d8;border-radius:9px;padding:5px 14px;text-decoration:none}
+.pagination{display:flex;justify-content:center;align-items:center;gap:18px;margin:18px}
+.footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:24px max(20px,calc((100vw - 1160px)/2));background:#07577d;color:white}
+.footer a{color:white;margin-inline:9px}
+:focus-visible{outline:3px solid #e0a539;outline-offset:3px}
+@media(max-width:600px){.top{padding:13px}.top nav{gap:10px;font-size:13px}.shell{padding:14px 11px}.panel{padding:13px;margin:15px 0}.heading h1{font-size:27px}.selected-list{grid-template-columns:1fr}}
