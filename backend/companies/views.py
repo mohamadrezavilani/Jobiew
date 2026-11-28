@@ -96,6 +96,16 @@ def detail(request, pk):
     return render(request, 'companies/detail.html', context)
 
 
+def evaluation_guide(request):
+    """Public, static explanation of the current 6+6 evidence and sufficiency rules."""
+    return render(request, 'companies/evaluation_guide_v210.html')
+
+
+def how_it_works(request):
+    """Public, non-promotional explanation of the review and release workflow."""
+    return render(request, 'companies/how_it_works_v210.html')
+
+
 def company_map(request):
     """Prototype map; blank until independent editorial verification is complete."""
     return render(request, 'companies/map.html')
