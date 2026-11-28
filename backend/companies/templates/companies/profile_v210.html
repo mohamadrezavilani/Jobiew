@@ -37,10 +37,26 @@
  </div>
  </div></header>
  <div class="hero-stats">
-  <span>{{ work.count }} تجربهٔ کاری قابل فهرست</span>
+  <span>{{ work.count }} تجربهٔ کاری قابل فهرست {% if selected_family %}در حوزهٔ انتخابی{% else %}در کل شرکت{% endif %}</span>
   <span>{{ interview.count }} تجربهٔ مصاحبه قابل فهرست</span>
   {% if verified_location %}<span>مکان دفتر دارای تأیید</span>{% else %}<span>مکان دفتر هنوز قابل نمایش نیست</span>{% endif %}
  </div>
+ <section class="profile-job-family" aria-label="فیلتر حوزهٔ شغلی">
+   <form method="get" action="{% url 'company-v210-preview' company.pk %}">
+    <label for="profile-job-family">حوزهٔ شغلی تجربهٔ کاری
+      <select id="profile-job-family" name="family">
+       <option value="">همهٔ شرایط کاری</option>
+       {% for option in family_options %}<option value="{{ option.0 }}"{% if selected_family == option.0 %} selected{% endif %}>{{ option.1 }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">نمایش ارزیابی این حوزه</button>
+   </form>
+   {% if selected_family %}
+    <p>اکنون شمارش و شش معیار <strong>تجربهٔ کاری</strong> فقط با انتساب انسانی معتبر به این حوزه محاسبه می‌شود. مصاحبه همچنان برای کل شرکت است؛ منبع AI و کاربران با هم ترکیب نمی‌شوند.</p>
+   {% else %}
+    <p>برای شناسایی دقیق‌تر تجربهٔ تیم‌ها می‌توان حوزهٔ شغلی را انتخاب کرد. عنوان‌های شغلی نامشخص به هیچ گروهی حدسی نسبت داده نمی‌شوند.</p>
+   {% endif %}
+  </section>
  <div class="source-buttons" aria-label="منبع داده">
   <span class="selected">تحلیل متن‌ها (در صورت انتشار)</span>
   <span class="unavailable" aria-disabled="true">امتیاز کاربران: در دست توسعه</span>
@@ -52,7 +68,7 @@
  {% for scope in scopes %}
  <section class="profile-panel" aria-labelledby="scope-{{ scope.kind }}">
   <h2 id="scope-{{ scope.kind }}">{{ scope.label }}</h2>
-  <p>{{ scope.count }} متن {% if scope.kind == 'work' %}تجربهٔ کاری{% else %}تجربهٔ مصاحبه{% endif %} قابل فهرست · محورهای دارای امتیاز فقط از تحلیل منتشرشده</p>
+  <p>{{ scope.count }} متن {% if scope.kind == 'work' %}تجربهٔ کاری{% else %}تجربهٔ مصاحبه{% endif %} قابل فهرست{% if selected_family and scope.kind == 'work' %} در حوزهٔ شغلی انتخابی{% endif %} · محورهای دارای امتیاز فقط از تحلیل منتشرشده</p>
   {% if scope.ai.available %}
   <div class="profile-chart-row">
    <svg viewBox="0 0 160 160" role="img" aria-label="نمودار شش‌محوری امتیازهای منتشرشدهٔ {{ scope.label }}؛ محور بدون داده فاقد نقطه است">
