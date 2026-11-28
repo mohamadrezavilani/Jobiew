@@ -11,7 +11,6 @@ from companies.views import _public_experience_queryset
 from companies.homepage_preview_v219 import authorize_home_preview, apply_homepage_headers
 from companies.home_v210 import _hexagon, _numeric_average
 from companies.public_scorecard_v210 import public_scorecard
-from locations.models import CompanyLocation
 from companies.map_visibility_v232 import verified_company_locations
 from criteria_v2.registry import axes_for
 
@@ -46,6 +45,7 @@ def preview(request, pk):
     verified_location = verified_company_locations().filter(company=company).first()
     response = render(request, 'companies/profile_v210.html', {
         'company': company, 'work': work, 'interview': interview,
+        'scopes': (work, interview),
         'verified_location': verified_location,
     })
     return apply_homepage_headers(response, private=True)
