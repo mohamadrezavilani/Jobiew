@@ -1,0 +1,109 @@
+{% load static %}
+<!doctype html><html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="description" content="پیش‌نمایش خصوصی پروفایل شرکت {{ company.display_name }} در جابیو؛ فقط امتیازهای شش‌معیاری منتشرشده.">
+<title>{{ company.display_name }} | پیش‌نمایش نسخهٔ جدید جابیو</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}">
+<link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
+<link rel="stylesheet" href="{% static 'companies/css/profile_v210.css' %}">
+<script defer src="{% static 'companies/js/profile_v210.js' %}"></script>
+<script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
+</head>
+<body class="company-v210">
+<a href="#main-content" class="wi-skip">رفتن به محتوای اصلی</a>
+<header class="top"><a class="brand" href="{% url 'company-index' %}"><img class="brand-logo" src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="142" height="45"></a>
+<nav aria-label="راهبری اصلی">
+ <a href="{% url 'company-index' %}">کشف شرکت‌ها</a>
+ <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
+ <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a>
+</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}">پروفایل فعلی شرکت</a></div></header>
+<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی؛ اطلاعات شرکت و نمره‌ها فقط از دیتابیس و تصمیم‌های انتشار فعلی می‌آیند. نمونه‌های ساختگی وارد این صفحه نمی‌شوند.</p>
+<main id="main-content">
+<nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="{% url 'company-index' %}">شرکت‌ها</a> / <span>{{ company.display_name }}</span></nav>
+<section class="company-hero" aria-labelledby="company-name">
+ <header class="company-evaluation-heading">
+ <div class="company-title-content">
+ <div class="evaluation-company-identity">
+  <div class="evaluation-company-details">
+   <div class="company-name-row"><span class="company-monogram" aria-hidden="true">{{ company.display_name|slice:':1' }}</span>
+    <h1 id="company-name">{{ company.display_name }}</h1>
+    {% if verified_location %}<button type="button" class="company-location-button" id="company-location-button" aria-controls="company-location-dialog" aria-haspopup="dialog">موقعیت تأییدشده روی نقشه</button>{% endif %}
+   </div>
+   <p class="company-short-description">شناخت شرایط کاری و مصاحبه بر پایهٔ تحلیل تجربه‌های منتشرشده، با نمایش جداگانهٔ منابع و محدودیت داده.</p>
+   {% if company.identity_status == 'verified' %}<p>هویت شرکت بررسی شده است</p>{% else %}<p>انتساب شرکت در انتظار تأیید مستقل است</p>{% endif %}
+  </div>
+ </div>
+ </div></header>
+ <div class="hero-stats">
+  <span>{{ work.count }} تجربهٔ کاری قابل فهرست</span>
+  <span>{{ interview.count }} تجربهٔ مصاحبه قابل فهرست</span>
+  {% if verified_location %}<span>مکان دفتر دارای تأیید</span>{% else %}<span>مکان دفتر هنوز قابل نمایش نیست</span>{% endif %}
+ </div>
+ <div class="source-buttons" aria-label="منبع داده">
+  <span class="selected">تحلیل متن‌ها (در صورت انتشار)</span>
+  <span class="unavailable" aria-disabled="true">امتیاز کاربران: در دست توسعه</span>
+  <span class="unavailable" aria-disabled="true">مقایسهٔ دو منبع: پس از فعال‌سازی امتیاز کاربران</span>
+ </div>
+</section>
+<section class="hero-analysis" id="evaluation" aria-label="ارزیابی مستقل شرایط کار و مصاحبه">
+ <div class="profile-pair">
+ {% for scope in scopes %}
+ <section class="profile-panel" aria-labelledby="scope-{{ scope.kind }}">
+  <h2 id="scope-{{ scope.kind }}">{{ scope.label }}</h2>
+  <p>{{ scope.count }} متن {% if scope.kind == 'work' %}تجربهٔ کاری{% else %}تجربهٔ مصاحبه{% endif %} قابل فهرست · محورهای دارای امتیاز فقط از تحلیل منتشرشده</p>
+  {% if scope.ai.available %}
+  <div class="profile-chart-row">
+   <svg viewBox="0 0 160 160" role="img" aria-label="نمودار شش‌محوری امتیازهای منتشرشدهٔ {{ scope.label }}؛ محور بدون داده فاقد نقطه است">
+    <polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#cbd8df" stroke-width="2"/>
+    <polygon points="80,52.5 103.8,66.25 103.8,93.75 80,107.5 56.2,93.75 56.2,66.25" fill="none" stroke="#e4ebee"/>
+    {% if scope.polygon %}<polygon points="{{ scope.polygon }}" fill="#21a6a044" stroke="#077e88" stroke-width="3"/>{% endif %}
+    {% for p in scope.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4.5" fill="{% if p.sufficiency == 'sufficient' %}#21a6a0{% else %}#d99a37{% endif %}"><title>{{ p.label }}: {{ p.score }} از ۱۰</title></circle>{% endfor %}
+   </svg>
+   <div><div class="profile-score">{{ scope.average }} از ۱۰</div>
+    <p>میانگین محورهای دارای داده؛ نه امتیاز قطعی شرکت</p>
+    <p>{% if scope.ai.full_coverage %}هر شش محور دارای امتیازند{% else %}برخی محورها اطلاعات قابل ارزیابی ندارند{% endif %}</p>
+   </div>
+  </div>
+  {% else %}
+   <div class="profile-no-data">برای این نوع تجربه هیچ امتیاز قابل انتشار وجود ندارد. نبود داده به معنی امتیاز صفر یا وضعیت نامناسب شرکت نیست.</div>
+  {% endif %}
+  <ul class="profile-axes" aria-label="جزئیات شش معیار">
+   {% for axis in scope.axes %}
+    <li><div><strong>{{ axis.label }}</strong><small>{{ axis.description }}</small><small>{% if axis.sufficiency == 'sufficient' %}اطلاعات کافی{% elif axis.sufficiency == 'partial' %}اطلاعات ناقص{% else %}بدون داده{% endif %} · {{ axis.count }} متن مرتبط با این محور</small></div>
+    <span class="axis-score">{% if axis.score != None %}{{ axis.score }} / ۱۰{% else %}—{% endif %}</span></li>
+   {% endfor %}
+  </ul>
+ </section>
+ {% endfor %}
+ </div>
+ <div class="profile-static-note">
+  <section><h2>روند امتیازهای شرایط کاری</h2><p>هنوز سری زمانی قابل‌اتکایی برای این نمایش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای تاریخ وقوع تجربه قرار نمی‌دهیم.</p></section>
+  <section><h2>روند امتیازهای مصاحبه</h2><p>با ثبت تغییرات واقعیِ منتشرشده، نمودار روند اضافه می‌شود. هیچ دادهٔ تاریخی ساختگی نمایش داده نمی‌شود.</p></section>
+ </div>
+</section>
+<section class="data-guide" aria-labelledby="data-guide-heading">
+ <div class="data-guide-heading"><h2 id="data-guide-heading">این اطلاعات را چطور بخوانیم؟</h2><p>راهنمای امتیازها، پراکندگی تجربه‌ها و خواندن روند تغییرات.</p></div>
+ <div class="data-guide-grid">
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 4h14v12H9l-4 4V4Z"/><path d="M8 8h8M8 12h5"/></svg><h3>اطلاعات از کجا می‌آیند؟</h3></div><p>این صفحه بر پایهٔ تجربه‌های ثبت‌شدهٔ افراد دربارهٔ کار یا مصاحبه شکل می‌گیرد. امتیازهای مستقیم و متن تجربه‌ها دو منبع جدا هستند. برای تحلیل متن، فقط اطلاعات قابل ارزیابیِ مربوط به هر بُعد شمارش می‌شود؛ تکرار یک موضوع در یک متن، تعداد تجربهٔ آن بُعد را بیشتر نمی‌کند.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 4v16M17 4v16M4 7l3-3 3 3M14 17l3 3 3-3"/></svg><h3>امتیاز کاربران یا تحلیل متن‌ها؟</h3></div><p>«امتیاز کاربران» نمره‌ای است که افراد مستقیماً داده‌اند؛ «تحلیل متن‌ها» برآورد هوش مصنوعی از نوشته‌های آن‌هاست و ممکن است با امتیاز مستقیم تفاوت داشته باشد. تب مقایسه هر دو را جدا نشان می‌دهد؛ چون ممکن است از تجربه‌های مشترک آمده باشند، این اعداد با هم جمع نمی‌شوند و امتیاز ترکیبی نمی‌سازیم.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="m8 12 3 3 5-6"/></svg><h3>«اطلاعات کافی» یعنی چه؟</h3></div><p>برای هر بُعد، ۱ تا ۵ تجربهٔ مرتبط با رنگ کهرباییِ «اطلاعات ناقص» نمایش داده می‌شود. از ۶ تجربه به بالا، وضعیت «اطلاعات کافی» است. بُعد بدون تجربه خالی می‌ماند، نه اینکه امتیاز صفر بگیرد. این حد یک قاعدهٔ اولیهٔ محصول است و تضمین نمی‌کند تجربه‌ها نمایندهٔ همهٔ افراد باشند.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M12 3v18M4 7.5l16 9M4 16.5l16-9"/></svg><h3>نمره و تعداد تجربه را با هم ببین</h3></div><p>نمره‌ها از ۱ تا ۱۰ هستند؛ نمرهٔ بالاتر به معنی ارزیابی مثبت‌تر است، در نمودار شش‌محوری، رنگ وضعیت کفایت اطلاعات را نشان می‌دهد؛ در نمودار روند، هر رنگ معرف یک پارامتر است و حلقهٔ کهربایی دور نقطه‌ها، کمتر از ۶ تجربه را مشخص می‌کند. تعداد تجربهٔ هر بُعد و هر منبع را جدا بررسی کن. کار و مصاحبه مستقل‌اند و شرایط حوزه‌های شغلی یا تیم‌های یک شرکت هم می‌تواند متفاوت باشد.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 20h16M6 16V9h3v7M11 16V4h3v12M16 16v-5h3v5"/></svg><h3>توزیع نمره‌ها چه می‌گوید؟</h3></div><p>میانگین یکسان می‌تواند پشت دو مجموعهٔ متفاوت از نمره‌ها باشد. در جزئیات هر بُعدِ نمودار شش‌محوری، توزیع نمره‌های مستقیم کاربران را در سه بازهٔ ۱ تا ۴، ۵ تا ۷ و ۸ تا ۱۰ ببین. عدد هر بازه، تعداد تجربه‌هاست؛ این توزیع مربوط به امتیاز کاربران است، نه برآورد AI.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4v16h16M5 15l5-6 4 3 6-8"/><circle cx="10" cy="9" r="2"/><circle cx="14" cy="12" r="2"/></svg><h3>هر نقطهٔ زمانی، پس از ثبت تاریخچه، چه خواهد بود؟</h3></div><p>هر نقطه، نمرهٔ به‌روزشده در زمان ثبت یک تغییر را نشان می‌دهد؛ مثلاً پس از ثبت امتیاز جدید یا کشف و تحلیل یک تجربه. تاریخ روی محور، زمان به‌روزرسانی اطلاعات است و لزوماً تاریخ وقوع تجربه نیست. فاصلهٔ نقاط متناسب با فاصلهٔ زمانی آن‌هاست؛ خط بین نقاط فقط تغییرات ثبت‌شده را به هم وصل می‌کند.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#fff"/></svg><h3>چطور روندها را دنبال کنم؟</h3></div><p>با تیک‌های زیر نمودار، پارامترهای موردنظرت را روشن یا خاموش کن؛ رنگ هر خط با راهنمای همان پارامتر یکسان است. رفتن روی خط یا نام پارامتر، بقیه را کم‌رنگ می‌کند. برای دیدن تاریخ، نمره، تعداد تجربه و علت به‌روزرسانی روی یک نقطه کلیک کن. انتخاب منبع در بالای بخش، نمودار شش‌محوری و روند را با هم تغییر می‌دهد. در حالت مقایسه، خط پیوسته و دایره مربوط به کاربران و خط‌چین و لوزی مربوط به تحلیل متن‌هاست.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6"/><circle cx="12" cy="7" r=".8" fill="currentColor"/></svg><h3>تغییر نمره، تغییر قطعی شرکت نیست</h3></div><p>بالا یا پایین رفتن نمره ممکن است با ثبت تجربه‌های تازه، تغییر ترکیب حوزه‌های شغلی یا به‌روزرسانی تحلیل متن‌ها اتفاق بیفتد. برای مقایسه، حوزه، پارامتر و منبع یکسان را دنبال کن و تعداد تجربه‌های هر نقطه را هم ببین. روندها نشانه‌ای برای بررسی‌اند؛ به‌تنهایی علت تغییر یا بهتر و بدتر شدن قطعی شرایط شرکت را ثابت نمی‌کنند.</p></article>
+ </div>
+</section>
+</main>
+<footer class="profile-footer"><div><a href="{% url 'company-index' %}">کشف شرکت‌ها</a><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div><p>پیش‌نمایش خصوصی نسخهٔ جدید · اعداد فقط از خروجی‌های دارای اجازهٔ انتشار می‌آیند.</p></footer>
+{% if verified_location %}
+<dialog id="company-location-dialog" aria-label="موقعیت تأییدشدهٔ شرکت">
+ <h2>{{ company.display_name }} — مکان تأییدشده</h2><p>مکان دفتر بر اساس مدرک بررسی‌شده، بدون مختصات فرضی نمایش داده می‌شود.</p>
+ <p>{{ verified_location.address }}</p>
+ <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat={{ verified_location.latitude }}&amp;mlon={{ verified_location.longitude }}#map=15/{{ verified_location.latitude }}/{{ verified_location.longitude }}">نمایش موقعیت در نقشه</a>
+ <p><button type="button" id="map-dialog-close">بستن</button></p>
+</dialog>
+{% endif %}
+</body></html>
