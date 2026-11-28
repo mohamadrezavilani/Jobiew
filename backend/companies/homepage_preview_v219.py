@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from .models import Company
+from .search_v210 import search_companies
 from criteria_v2.registry import axes_for
 
 
@@ -65,7 +66,7 @@ def homepage_context(request):
     )
     queryset = Company.objects.all()
     if q:
-        queryset = queryset.filter(display_name__icontains=q)
+        queryset = search_companies(queryset, q)
     if verified:
         queryset = queryset.filter(identity_status='verified', tech_status='verified', tehran_status='verified')
     queryset = queryset.annotate(experience_count=Count('experiences', filter=public_rows, distinct=True))
