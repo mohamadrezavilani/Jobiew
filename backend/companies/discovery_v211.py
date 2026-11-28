@@ -1,0 +1,181 @@
+"""Global six-axis discovery filters with released-source coherence and pre-pagination.
+
+The expensive scoring path scans only the latest *published* companies, then
+rechecks every public score live. Never evaluate private checkpoint proposals
+as a shortcut. No user-vote scores exist yet; never simulate them.
+"""
+from decimal import Decimal, ROUND_HALF_UP
+
+from django.core.paginator import Paginator
+from django.db.models import OuterRef, Subquery
+
+from criteria_v2.models import CriteriaCompanyReleaseEvent
+from criteria_v2.publication_state_v231 import release_flags_enabled
+from criteria_v2.registry import axes_for
+from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS
+from .homepage_preview_v219 import directory_queryset, homepage_context
+from .public_scorecard_v210 import company_matches, public_scorecard
+
+
+class InvalidDiscoveryFilter(ValueError):
+    pass
+
+
+SORTS = frozenset(('most', 'name', 'ai_score', 'ai_count'))
+COVERAGE = frozenset(('all', 'sufficient', 'partial', 'none'))
+MAX_LIVE_RELEASE_SCAN = 2500
+MAX_FULL_AI_SORT = 10000
+
+
+def _single(query, key, default=''):
+    values = query.getlist(key)
+    if len(values) > 1:
+        raise InvalidDiscoveryFilter('Repeated filter parameter')
+    return values[0] if values else default
+
+
+def parse_discovery_filters(query, kind):
+    """Untrusted query parser; only keys matching the selected 6-axis registry."""
+    if kind not in ('work', 'interview'):
+        raise InvalidDiscoveryFilter('Unknown experience kind')
+    registry = axes_for(kind)
+    allowed = {axis.key for axis in registry}
+    minimums = {}
+    for key in query:
+        if not key.startswith('min_'):
+            continue
+        axis = key[4:]
+        if axis not in allowed:
+            raise InvalidDiscoveryFilter('Wrong criterion for selected experience kind')
+        raw = _single(query, key)
+        if not raw:
+            continue
+        if raw not in {str(i) for i in range(1, 11)}:
+            raise InvalidDiscoveryFilter('Each minimum must be an integer from 1 to 10')
+        minimums[axis] = int(raw)
+    coverage = _single(query, 'coverage', 'all')
+    coverage = {'enough': 'sufficient', 'low': 'none'}.get(coverage, coverage)
+    if coverage not in COVERAGE:
+        raise InvalidDiscoveryFilter('Unknown coverage option')
+    sort = _single(query, 'sort', 'most')
+    if sort not in SORTS:
+        raise InvalidDiscoveryFilter('Unknown sort option')
+    family = _single(query, 'family') or None
+    if family is not None and (kind != 'work' or family not in FAMILY_KEYS):
+        raise InvalidDiscoveryFilter('Job family is available only for work')
+    return {'minimums': minimums, 'coverage': coverage,
+            'sort': sort, 'family': family}
+
+
+def _published_candidates(queryset):
+    if not release_flags_enabled():
+        return queryset.none()
+    latest = (CriteriaCompanyReleaseEvent.objects
+              .filter(company_id=OuterRef('pk'))
+              .order_by('-created_at', '-pk')
+              .values('decision')[:1])
+    return queryset.annotate(
+        _v211_release_decision=Subquery(latest)
+    ).filter(_v211_release_decision='published')
+
+
+def _public_ai_scores(queryset, kind, family):
+    """Recompute every candidate's current published score, with an explicit cap."""
+    approved = {}
+    for index, company in enumerate(_published_candidates(queryset).iterator(chunk_size=100)):
+        if index >= MAX_LIVE_RELEASE_SCAN:
+            raise InvalidDiscoveryFilter('Too many released companies; narrow the query')
+        result = public_scorecard(company, kind, family=family)
+        if result['sources']['ai']['available']:
+            approved[company.pk] = result
+    return approved
+
+
+def _mean(source):
+    scored = [Decimal(str(axis['score']))
+              for axis in source['axes'] if axis['score'] is not None]
+    if not scored:
+        return None
+    return (sum(scored) / len(scored)).quantize(
+        Decimal('0.1'), rounding=ROUND_HALF_UP)
+
+
+def _score_sort(company, scores, sort):
+    ai = scores.get(company.pk, {}).get('sources', {}).get('ai')
+    if not ai:
+        return (1, 0, 0, company.display_name, company.pk)
+    average = _mean(ai)
+    coverage = ai['coverage_count']
+    if sort == 'ai_count':
+        return (0, -coverage, -float(average or 0), company.display_name, company.pk)
+    return (0, -float(average or 0), -coverage, company.display_name, company.pk)
+
+
+def discovery_context(request):
+    """Never filter only the first 24 cards: compute matches before pagination."""
+    context = homepage_context(request)
+    kind = context['mode']
+    criteria = parse_discovery_filters(request.GET, kind)
+    sort, coverage = criteria['sort'], criteria['coverage']
+    family, minimums = criteria['family'], criteria['minimums']
+    advanced = bool(minimums or family or coverage != 'all' or sort in ('ai_score', 'ai_count'))
+    scorecards = {}
+    if advanced:
+        qs = directory_queryset(q=context['q'], mode=kind,
+                                verified=context['verified'],
+                                has_records=context['has_records'])
+        order = ('display_name', 'pk') if sort == 'name' else (
+            '-experience_count', 'display_name', 'pk')
+        qs = qs.order_by(*order)
+        # All scope conditions run against one live released source. Users'
+        # direct votes are not enabled, so they never invent a second match.
+        if coverage == 'none' and not minimums:
+            approved = _public_ai_scores(qs, kind, family)
+            page = Paginator(qs.exclude(pk__in=approved), 24).get_page(request.GET.get('page'))
+            scorecards = {}
+        else:
+            if coverage == 'none' and minimums:
+                accepted = []
+            else:
+                approved = _public_ai_scores(qs, kind, family)
+                if family or minimums or coverage != 'all':
+                    accepted = [company for company in qs.filter(pk__in=approved)
+                                if company_matches(approved[company.pk], minimums,
+                                                   coverage=coverage)]
+                else:
+                    if qs.count() > MAX_FULL_AI_SORT:
+                        raise InvalidDiscoveryFilter('Too many companies to sort by scores')
+                    accepted = list(qs)
+                if sort in ('ai_score', 'ai_count'):
+                    accepted.sort(key=lambda company: _score_sort(company, approved, sort))
+                scorecards = {company.pk: approved[company.pk] for company in accepted
+                              if company.pk in approved}
+            page = Paginator(accepted, 24).get_page(request.GET.get('page'))
+        context['page'] = page
+    # Keep URL state without exposing arbitrary query keys or duplicate controls.
+    raw = request.GET.copy()
+    raw.pop('page', None)
+    valid = {'q', 'mode', 'sort', 'verified', 'has_records', 'family',
+             'coverage', *('min_'+axis.key for axis in axes_for(kind))}
+    kept = [(key, raw.get(key)) for key in valid
+            if key in raw and key != 'page']
+    # Stable ordering makes shareable URLs deterministic.
+    kept.sort(key=lambda pair: pair[0])
+    from urllib.parse import urlencode
+    preserved = urlencode(kept)
+    context.update({
+        'sort': sort, 'coverage': coverage, 'job_family': family,
+        'families': JOB_FAMILIES if kind == 'work' else (),
+        'filter_axes': [
+            {'key': axis.key, 'label': axis.label,
+             'name': 'min_' + axis.key, 'minimum': minimums.get(axis.key)}
+            for axis in axes_for(kind)
+        ],
+        'filter_scores': range(1, 11),
+        'filter_minimums': minimums,
+        'filter_active_count': len(minimums) + int(coverage != 'all') + int(bool(family)),
+        'scorecards': scorecards,
+        'company_count': context['page'].paginator.count,
+        'preserved_query': preserved,
+    })
+    return context
