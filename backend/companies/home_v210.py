@@ -1,0 +1,74 @@
+"""Staff-only next homepage preview. Supplied design; real public-releasable data only.
+
+No mocks, no on-demand AI, no private checkpoint reads and no public cutover.
+This intentionally keeps the existing proven directory and homepage in place.
+"""
+import math
+import os
+from decimal import Decimal, ROUND_HALF_UP
+
+from django.http import Http404
+from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
+
+from .homepage_preview_v219 import (
+    apply_homepage_headers, authorize_home_preview, homepage_context,
+)
+from .public_scorecard_v210 import public_scorecard
+
+
+def _numeric_average(axes):
+    scored = [Decimal(str(row['score'])) for row in axes if row['score'] is not None]
+    if not scored:
+        return None
+    return float((sum(scored) / len(scored)).quantize(
+        Decimal('0.1'), rounding=ROUND_HALF_UP))
+
+
+def _hexagon(ai):
+    """Graph only observed axes. Missing vertices are NEVER filled as zeros."""
+    points = []
+    for i, axis in enumerate(ai['axes']):
+        score = axis['score']
+        if score is None:
+            continue
+        theta = math.radians(-90 + 60 * i)
+        points.append({
+            'x': round(80 + math.cos(theta) * 55 * score / 10, 2),
+            'y': round(80 + math.sin(theta) * 55 * score / 10, 2),
+            'sufficiency': axis['sufficiency'],
+            'label': axis['label'],
+            'score': score,
+        })
+    polygon = (' '.join(f"{p['x']},{p['y']}" for p in points)
+               if ai['full_coverage'] else '')
+    return polygon, points
+
+
+@never_cache
+@require_GET
+def preview(request):
+    if os.environ.get('JOBIEW_HOME_V210_PREVIEW_ENABLED', '0') != '1':
+        raise Http404('New homepage preview disabled')
+    # Reuse all pre-existing staging-host, HTTPS and staff permission gates.
+    authorize_home_preview(request)
+    context = homepage_context(request)
+    cards = []
+    for company in context['page'].object_list:
+        result = public_scorecard(company, context['mode'])
+        ai = result['sources']['ai']
+        polygon, points = _hexagon(ai)
+        cards.append({
+            'company': company,
+            'ai': ai,
+            'average': _numeric_average(ai['axes']),
+            'polygon': polygon,
+            'points': points,
+        })
+    context.update({
+        'cards': cards,
+        'company_count': context['page'].paginator.count,
+    })
+    response = render(request, 'companies/home_v210.html', context)
+    return apply_homepage_headers(response, private=True)

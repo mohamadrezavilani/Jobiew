@@ -1,0 +1,152 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="description" content="پیش‌نمایش خصوصی صفحهٔ اصلی آیندهٔ جابیو؛ شرکت‌های واقعی، مکان‌های تأییدشده و فقط امتیازهای منتشرشده.">
+<title>پیش‌نمایش خصوصی نسخهٔ جدید جابیو</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}">
+<link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
+<link rel="stylesheet" href="{% static 'companies/css/home_v210.css' %}">
+<script defer src="{% static 'companies/js/home_v210.js' %}"></script>
+<script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
+</head>
+<body class="home-v210" data-geojson-url="{% url 'verified-company-locations' %}" data-map-url="{% url 'company-map' %}">
+<a class="wi-skip" href="#main-content">رفتن به محتوای صفحه</a>
+<header class="top">
+ <div class="brand"><a href="{% url 'company-index' %}"><img class="brand-logo" src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="142" height="45"></a></div>
+ <nav aria-label="راهبری اصلی"><b class="nav-active" aria-current="page">کشف شرکت‌ها</b>
+ <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
+ <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a></nav>
+ <div class="actions"><a class="btn" href="{% url 'company-index' %}">صفحهٔ فعلی</a><a class="btn primary" href="{% url 'evaluation-guide' %}#rating">راهنمای ثبت امتیاز</a></div>
+</header>
+<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی جدید با داده‌های واقعی؛ فقط امتیازهای دارای تصمیم انتشار نمایش داده می‌شوند. رأی مستقیم کاربران و فیلترهای شش‌محوری هنوز فعال نیستند.</p>
+<main id="main-content">
+ <section class="intro">
+  <div class="intro-identity"><img class="intro-mark" src="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}" alt="" width="62" height="71">
+   <div><h1><span class="intro-brand-name">جاب<span class="intro-brand-ending">یو</span>؛</span> شناخت بهتر، انتخاب آگاهانه‌تر</h1>
+   <p>شرکت‌های ثبت‌شده را از نظر تجربهٔ کاری یا مصاحبه جست‌وجو کن؛ نتیجه‌ها فقط بر پایهٔ دادهٔ قابل‌نمایش هستند.</p></div>
+  </div>
+  <form method="get" action="{% url 'home-v210-preview' %}" role="search">
+    <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="sort" value="{{ sort }}">
+    {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}
+    {% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
+    <label class="search" for="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+    <input id="search" name="q" type="search" value="{{ q }}" maxlength="100" placeholder="نام شرکت موردنظرت را جست‌وجو کن…"></label>
+  </form>
+ </section>
+ <section class="workspace panel" aria-label="کشف شرکت‌ها">
+  <div class="maptop workspace-title">
+   <div class="evaluation-switch" role="group" aria-label="نوع ارزیابی">
+    <a class="mode-button{% if mode == 'work' %} selected{% endif %}" href="?mode=work&amp;q={{ q|urlencode }}&amp;sort={{ sort }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}" {% if mode == 'work' %}aria-current="true"{% endif %}>شرایط کاری</a>
+    <a class="mode-button{% if mode == 'interview' %} selected{% endif %}" href="?mode=interview&amp;q={{ q|urlencode }}&amp;sort={{ sort }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}" {% if mode == 'interview' %}aria-current="true"{% endif %}>شرایط مصاحبه</a>
+   </div>
+   <p class="evaluation-context-note" id="evaluation-context-note">{% if mode == 'work' %}تجربه‌های کاری{% else %}تجربه‌های مصاحبه{% endif %} و امتیازهای قابل نمایش</p>
+   <div class="workspace-heading-actions">
+    <form method="get" action="{% url 'home-v210-preview' %}" class="discovery-tools">
+     <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="mode" value="{{ mode }}">
+     {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}
+     {% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
+     <button type="button" class="tool" id="open" aria-controls="drawer" aria-expanded="false" aria-haspopup="dialog">فیلترها</button>
+     <label class="sort-control" for="sort"><span>مرتب‌سازی:</span>
+      <select class="tool" id="sort" name="sort">
+       <option value="most"{% if sort == 'most' %} selected{% endif %}>تعداد تجربهٔ قابل فهرست</option>
+       <option value="name"{% if sort == 'name' %} selected{% endif %}>نام شرکت</option>
+      </select>
+     </label><button class="tool" type="submit">اعمال ترتیب</button>
+    </form>
+   </div>
+  </div>
+  <div class="discovery-results-bar">
+   <div class="map-results-heading"><div class="map-results-title"><h2>شرکت‌ها روی نقشه</h2></div>
+    <div class="active-filters">{% if verified %}<span>هویت و زمینهٔ فعالیت تأییدشده</span>{% endif %}{% if has_records %}<span>دارای تجربهٔ قابل فهرست</span>{% endif %}</div>
+   </div>
+   <div class="listtitles"><span>شرکت</span><span>امتیاز مستقیم کاربران</span><span>تحلیل متن‌های منتشرشده</span></div>
+  </div>
+  <section class="mapbox" aria-label="نقشهٔ مکان‌های تأییدشده">
+   <div class="map"><div id="home-map" role="application" aria-label="نقشهٔ مکان‌های تأییدشدهٔ شرکت‌های همین فهرست" hidden></div>
+    <div id="map-fallback" role="status"><div><strong id="map-fallback-title">در حال بررسی موقعیت‌های تأییدشده…</strong><p id="map-fallback-text">هیچ مکان یا پین فرضی نمایش داده نمی‌شود.</p>
+    <a href="{% url 'company-map' %}">نقشهٔ مستقل جابیو</a></div></div>
+    <div id="mapcount" class="map-count-card">{{ company_count }} شرکت در نتایج · مکان‌ها تنها پس از تأیید</div>
+   </div>
+  </section>
+  <section class="companies-panel" aria-label="فهرست نتایج">
+    <div class="list" id="list">
+     {% for item in cards %}
+     <article class="company" data-company-id="{{ item.company.pk }}">
+      <a class="company-name-link" href="{% url 'company-detail' item.company.pk %}">
+       <span class="logo" aria-hidden="true">{{ item.company.display_name|slice:':1' }}</span>
+       <span><span class="cname">{{ item.company.display_name }}</span><small class="axis-data-count">{{ item.company.experience_count }} تجربهٔ {% if mode == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست</small></span>
+      </a>
+      <div class="source-cell" aria-label="امتیاز مستقیم کاربران"><span class="source-empty">هنوز در دسترس نیست</span><small class="axis-data-count">احراز هویت و رأی مستقیم در دست توسعه</small></div>
+      <div class="source-cell" aria-label="امتیاز منتشرشدهٔ تحلیل متن‌ها">
+      {% if item.ai.available %}
+        <strong>{{ item.average }} از ۱۰</strong><small> · {{ item.ai.scored_axes }} محور دارای داده</small>
+        <svg class="small-hex" width="96" height="96" viewBox="0 0 160 160" role="img" aria-label="نمای مختصر شش محور منتشرشده؛ نقطهٔ گمشده به معنی بدون داده">
+         <polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#c7d7df" stroke-width="2"/>
+         {% if item.polygon %}<polygon points="{{ item.polygon }}" fill="#21a6a044" stroke="#047e83" stroke-width="3"/>{% endif %}
+         {% for p in item.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="{% if p.sufficiency == 'sufficient' %}#21a6a0{% else %}#d99a37{% endif %}"><title>{{ p.label }}: {{ p.score }} از ۱۰</title></circle>{% endfor %}
+        </svg>
+        <small class="axis-data-count">{% if item.ai.all_sufficient %}اطلاعات کافی در تمام شش بُعد{% elif item.ai.full_coverage %}پوشش شش بُعد؛ بعضی با اطلاعات محدود{% else %}پوشش بعضی بُعدها؛ بدون جعل دادهٔ مفقود{% endif %}</small>
+      {% else %}<span class="source-empty">امتیاز قابل انتشار ندارد</span><small class="axis-data-count">صفر، نمرهٔ نبود اطلاعات نیست</small>{% endif %}
+      </div>
+     </article>
+     {% empty %}
+      <div class="no-results">شرکتی با این جست‌وجو و فیلتر پیدا نشد. معیارها را تغییر بده.</div>
+     {% endfor %}
+    </div>
+    <nav class="pagination" aria-label="صفحه‌بندی">
+    {% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;mode={{ mode }}&amp;sort={{ sort }}&amp;page={{ page.previous_page_number }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}">صفحهٔ قبل</a>{% endif %}
+    <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;mode={{ mode }}&amp;sort={{ sort }}&amp;page={{ page.next_page_number }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}">صفحهٔ بعد</a>{% endif %}
+    </nav>
+  </section>
+ </section>
+ <section class="home-info home-start" aria-labelledby="home-start-title">
+  <div class="home-section-heading"><h2 id="home-start-title">از کجا شروع کنم؟</h2><p>نام شرکت را می‌دانی یا هنوز در حال انتخابی؟ از معیارهای خودت شروع کن.</p></div>
+  <ol class="home-start-grid">
+   <li><span class="home-step" aria-hidden="true">۱</span><h3>شرکت‌ها را پیدا کن</h3><p>نام شرکت را جست‌وجو کن یا شرکت‌های روی نقشه را ببین. انتخاب یک شرکت، ردیف آن را در لیست و پین آن را روی نقشه مشخص می‌کند.</p></li>
+   <li><span class="home-step" aria-hidden="true">۲</span><h3>معیارهای مهمت را مشخص کن</h3><p>بین شرایط کاری و شرایط مصاحبه انتخاب کن. در نسخهٔ فعلی، شرکت را بر اساس نوع تجربه و وضعیت بررسی پیدا کن؛ فیلتر تخصصی شش‌معیاری در حال توسعه است.</p></li>
+   <li><span class="home-step" aria-hidden="true">۳</span><h3>دو منبع را کنار هم بخوان</h3><p>در نسخهٔ نهایی نمودار کاربران و تحلیل متن‌ها جدا نمایش داده خواهند شد؛ اکنون فقط امتیازهای منتشرشدهٔ تحلیل متن‌ها قابل نمایش‌اند. برای دیدن جزئیات هر بُعد، نشانگر را روی نمودار ببر یا آن را انتخاب کن.</p></li>
+  </ol>
+ </section>
+ <section class="home-info home-reading" aria-labelledby="home-reading-title">
+  <div class="home-section-heading"><h2 id="home-reading-title">قبل از مقایسه، امتیازها را بشناس</h2><p>میانگین یک شروع است؛ شکل نمودار و مقدار داده، تصویر کامل‌تری می‌دهند.</p></div>
+  <div class="home-reading-grid">
+   <article class="home-reading-card"><span class="home-card-tag">دو منبع مستقل</span><h3>امتیاز کاربران و تحلیل متن‌ها چه فرقی دارند؟</h3><p>امتیاز کاربران نمره‌ای است که افراد مستقیم داده‌اند؛ تحلیل متن‌ها برآورد هوش مصنوعی از نوشته‌های آن‌هاست و ممکن است با نمرهٔ مستقیم متفاوت باشد. تعداد دادهٔ این دو منبع ممکن است هم‌پوشانی داشته باشد؛ آن‌ها را با هم جمع نمی‌کنیم و امتیاز ترکیبی نمی‌سازیم.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">راهنمای نمودار</span><h3>هر شش‌ضلعی چه چیزی نشان می‌دهد؟</h3><p>هر محور یک بُعد از تجربه است و نمره‌ها از ۱ تا ۱۰ هستند؛ هرچه نقطه از مرکز دورتر باشد، ارزیابی آن بُعد مثبت‌تر است. عدد وسط، میانگین همان منبع است. دو شرکت با میانگین مشابه ممکن است در بُعدهای مختلف نقاط قوت و ضعف متفاوتی داشته باشند.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">پوشش داده</span><h3>اطلاعات کافی با امتیاز بالا فرق دارد</h3><p>برای هر بُعد، ۱ تا ۵ دادهٔ مرتبط یعنی اطلاعات محدود و با رنگ کهربایی نمایش داده می‌شود؛ از ۶ داده به بالا، وضعیت کافی است. بُعد بدون داده خالی می‌ماند و نمرهٔ صفر نمی‌گیرد. این آستانه یک قاعدهٔ اولیه است و تضمین اعتبار آماری یا نمایندگی همهٔ افراد نیست.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">زمینهٔ تجربه</span><h3>کار، مصاحبه و حوزهٔ شغلی را جدا ببین</h3><p>تجربهٔ کار و تجربهٔ مصاحبه دو ارزیابی مستقل‌اند. شرایط تیم‌ها و حوزه‌های شغلی یک شرکت هم می‌تواند متفاوت باشد. در نسخهٔ کامل امکان انتخاب حوزهٔ شغلی فراهم می‌شود؛ تا آن زمان نمرهٔ شرکت را تعمیم قطعی به تمام تیم‌ها نده.</p></article>
+  </div>
+ </section>
+ <section class="home-info home-faq" aria-labelledby="home-faq-title">
+  <div class="home-section-heading"><h2 id="home-faq-title">پرسش‌های رایج</h2><p>چند نکته برای استفاده از جست‌وجو، فیلترها و مرتب‌سازی.</p></div>
+  <div class="home-faq-list">
+   <details><summary>شرط‌های فیلتر روی کدام نمودار بررسی می‌شوند؟</summary><p>حداقل امتیازها و پوشش داده برای هر منبع جدا بررسی می‌شوند. شرکت زمانی نمایش داده می‌شود که حداقل یکی از دو منبع، همهٔ شرط‌های انتخابی را داشته باشد؛ نمره‌ها یا تعداد دادهٔ دو منبع با هم ترکیب نمی‌شوند.</p></details>
+   <details><summary>شرکت‌ها با چه ترتیبی نمایش داده می‌شوند؟</summary><p>در این مرحله، ترتیب فهرست بر اساس تعداد تجربه‌های قابل فهرست یا نام شرکت است. مرتب‌سازی براساس امتیاز هر منبع در نسخهٔ بعد از تکمیل داده‌های قابل نمایش فعال می‌شود. در ترتیب امتیازی، بین شرکت‌های هم‌امتیاز، تعداد دادهٔ بیشتر اولویت دارد و شرکت‌های بدون امتیاز در پایان قرار می‌گیرند.</p></details>
+   <details><summary>چرا تعداد تجربه‌ها با تعداد دادهٔ هر بُعد یکسان نیست؟</summary><p>هر تجربه ممکن است فقط دربارهٔ بعضی بُعدها اطلاعات قابل ارزیابی داشته باشد. یک متن هم می‌تواند برای چند بُعد داده داشته باشد؛ اما تکرار یک موضوع در همان متن، تعداد دادهٔ آن بُعد را بیشتر نمی‌کند. بنابراین مجموع شمارش بُعدها لزوماً با تعداد کل تجربه‌ها برابر نیست.</p></details>
+  </div>
+ </section>
+ <section class="home-contribute" aria-labelledby="home-contribute-title"><div><h2 id="home-contribute-title">تجربهٔ تو، یک زاویهٔ تازه</h2><p>قابلیت ثبت امتیاز مستقیم شش‌معیاری پس از تکمیل احراز هویت و کنترل رأی‌دهی فعال می‌شود. فعلاً روش ارزیابی را بشناس.</p></div><a class="btn primary" href="{% url 'evaluation-guide' %}#rating">راهنمای ثبت امتیاز</a></section>
+
+</main>
+<footer class="site-footer"><div class="footer-inner">
+<div class="footer-brand"><a href="{% url 'company-index' %}"><img src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="126" height="40"></a><p>شناخت بهتر، انتخاب آگاهانه‌تر</p><p class="footer-description">شناخت و مقایسه شرکت‌ها با توجه به میزان اطلاعات و محدودیت‌های آن.</p></div>
+<div class="footer-group"><h2>دربارهٔ جابیو</h2><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div>
+<div class="footer-group"><h2>راهنما و شفافیت</h2><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'company-map' %}">منابع نقشه</a></div>
+</div><div class="footer-bottom">© جابیو · این نسخه صرفاً پیش‌نمایش خصوصی طراحی است.</div></footer>
+<div id="scrim" class="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="filter-title" inert>
+  <div class="dhead"><div><h2 id="filter-title">فیلتر شرکت‌ها</h2><p>جست‌وجو و فیلترهای فعلیِ قابل‌اتکا</p></div><button class="close" id="close" type="button" aria-label="بستن فیلترها">×</button></div>
+  <form method="get" action="{% url 'home-v210-preview' %}" class="dcontent filter-form" id="filter-form">
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <label for="filter-query">نام شرکت<input id="filter-query" type="search" name="q" value="{{ q }}" maxlength="100"></label>
+    <label><input type="checkbox" name="verified" value="1"{% if verified %} checked{% endif %}> فقط شرکت‌هایی که هویت، فناوری و ارتباطشان با تهران تأیید شده</label>
+    <label><input type="checkbox" name="has_records" value="1"{% if has_records %} checked{% endif %}> فقط شرکت‌های دارای تجربهٔ {% if mode == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست</label>
+    <p class="disabled-note">فیلتر حداقل امتیاز شش‌محوری، خانواده‌های شغلی و پوشش داده پس از تکمیل سرویس تجمیع و تست روی تمام شرکت‌ها اضافه می‌شوند؛ فیلتر نمایشی و گمراه‌کننده نشان نمی‌دهیم.</p>
+    <div class="dfoot"><a class="reset" href="{% url 'home-v210-preview' %}">حذف فیلترها</a><button class="apply" type="submit">اعمال فیلترها</button></div>
+  </form>
+</aside>
+</body></html>
