@@ -33,8 +33,8 @@
     <nav aria-label="ناوبری صفحه">
       <a href="#main-content" aria-current="page">کشف شرکت‌ها</a>
       <a href="{% url 'company-map' %}">نقشهٔ شرکت‌ها</a>
-      <a href="#about-framework">راهنمای ارزیابی</a>
-      <a href="#about-data">جابیو چطور کار می‌کند؟</a>
+      <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
+      <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a>
     </nav>
     <div class="actions"><a class="btn" href="{{ company_directory_url }}">{% if is_public_home %}فهرست شرکت‌ها{% else %}فهرست فعلی{% endif %}</a><a class="btn primary" href="{% url 'company-map' %}">نقشهٔ تأییدشده</a></div>
   </header>
@@ -156,8 +156,8 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand"><img src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="120"><p>شناخت بهتر، انتخاب آگاهانه‌تر</p><p>شناخت شرکت‌ها بر مبنای دادهٔ قابل بررسی و وضعیت واقعی اعتبارسنجی</p></div>
-      <div class="footer-group"><h2>دربارهٔ جابیو</h2><a href="#about-data">منشأ اطلاعات</a><a href="{% url 'company-index' %}">فهرست شرکت‌ها</a></div>
-      <div class="footer-group"><h2>راهنما و شفافیت</h2><a href="#about-framework">چارچوب ارزیابی ۶+۶</a><a href="{% url 'company-map' %}">نقشهٔ مکان‌های تأییدشده</a></div>
+      <div class="footer-group"><h2>دربارهٔ جابیو</h2><a href="{% url 'how-it-works' %}">منشأ اطلاعات</a><a href="{% url 'company-index' %}">فهرست شرکت‌ها</a></div>
+      <div class="footer-group"><h2>راهنما و شفافیت</h2><a href="{% url 'evaluation-guide' %}">چارچوب ارزیابی ۶+۶</a><a href="{% url 'company-map' %}">نقشهٔ مکان‌های تأییدشده</a></div>
     </div>
     <div class="footer-bottom"><span>© جابیو · {% if not is_public_home %}پیش‌نمایش خصوصی صفحهٔ نخست · {% endif %}بدون انتشار امتیازهای تأییدنشده</span></div>
   </footer>

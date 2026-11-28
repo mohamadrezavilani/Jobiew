@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 import re
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.http import require_safe
 from .models import Company
 from criteria_v2.views import framework_context as dual_framework_context
 
@@ -94,6 +95,18 @@ def detail(request, pk):
         context['dual_sufficiency_public'] = True
         context['dual_sufficiency_data'] = company_public_sufficiency(c)
     return render(request, 'companies/detail.html', context)
+
+
+@require_safe
+def evaluation_guide(request):
+    """Public, static explanation of the current 6+6 evidence and sufficiency rules."""
+    return render(request, 'companies/evaluation_guide_v210.html')
+
+
+@require_safe
+def how_it_works(request):
+    """Public, non-promotional explanation of the review and release workflow."""
+    return render(request, 'companies/how_it_works_v210.html')
 
 
 def company_map(request):

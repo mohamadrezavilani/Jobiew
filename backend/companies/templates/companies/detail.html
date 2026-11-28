@@ -29,6 +29,8 @@
       <nav class="wi-top-nav" aria-label="ناوبری اصلی">
         <a href="{% url 'company-index' %}">شرکت‌ها</a>
         <a href="{% url 'company-map' %}">نقشه شرکت‌ها</a>
+        <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
+        <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a>
         {% if user.is_authenticated and user.is_staff and perms.companies.view_company and perms.criteria_v2.view_criteriaanalysis %}
           <a href="{% url 'admin:companies_company_checkpoint_queue' %}">پنل ۶+۶ مدیران</a>
         {% endif %}
