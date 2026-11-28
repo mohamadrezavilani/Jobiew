@@ -10,7 +10,8 @@ from django.urls import reverse
 from companies.models import Company
 from criteria_v2.models import CriteriaAnalysis
 from criteria_v2.registry import axes_for
-from experiences.models import PublicExperience
+from experiences.models import PublicExperience, ExperienceJobFamilyEvent
+from experiences.job_families_v211 import job_title_digest
 from locations.models import CompanyLocation, CompanyLocationReviewEvent
 
 
@@ -126,3 +127,44 @@ class CompanyProfileV210Tests(TestCase):
         with patch.dict('os.environ', self.flags()):
             response = self.client.post(self.url(), {})
         self.assertEqual(response.status_code, 405)
+
+    def test_work_family_selector_recalculates_count_without_touching_interview(self):
+        work = PublicExperience.objects.get(company=self.company, source_kind='work')
+        ExperienceJobFamilyEvent.objects.create(
+            experience=work, reviewer=self.staff, family='tech_product_data',
+            source_content_sha256=work.content_sha256,
+            job_title_sha256=job_title_digest(work.job_title),
+            reason='بازبین مستندات مربوط به دسته‌بندی شغلی را بررسی کرده است.',
+        )
+        self.client.force_login(self.staff)
+        with patch.dict('os.environ', self.flags()):
+            selected = self.client.get(self.url(), {'family': 'tech_product_data'})
+            different = self.client.get(self.url(), {'family': 'customer_support'})
+        self.assertEqual(selected.status_code, 200)
+        self.assertEqual(selected.context['work']['count'], 1)
+        self.assertEqual(selected.context['interview']['count'], 1)
+        self.assertEqual(selected.context['selected_family'], 'tech_product_data')
+        self.assertContains(selected, 'فناوری، محصول و داده')
+        self.assertEqual(different.status_code, 200)
+        self.assertEqual(different.context['work']['count'], 0)
+        self.assertEqual(different.context['interview']['count'], 1)
+        self.assertFalse(different.context['work']['ai']['available'])
+
+    def test_stale_family_assignment_and_malformed_family_never_enter_work_scope(self):
+        work = PublicExperience.objects.get(company=self.company, source_kind='work')
+        ExperienceJobFamilyEvent.objects.create(
+            experience=work, reviewer=self.staff, family='tech_product_data',
+            source_content_sha256=work.content_sha256,
+            job_title_sha256=job_title_digest(work.job_title),
+            reason='بازبین مستندات مربوط به دسته‌بندی شغلی را بررسی کرده است.',
+        )
+        PublicExperience.objects.filter(pk=work.pk).update(job_title='عنوان تغییر کرده')
+        self.client.force_login(self.staff)
+        with patch.dict('os.environ', self.flags()):
+            stale = self.client.get(self.url(), {'family': 'tech_product_data'})
+            invalid = self.client.get(self.url(), {'family': 'wrong-family'})
+            repeated = self.client.get(self.url()+'?family=tech_product_data&family=customer_support')
+        self.assertEqual(stale.context['work']['count'], 0)
+        self.assertEqual(stale.context['interview']['count'], 1)
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(repeated.status_code, 400)
