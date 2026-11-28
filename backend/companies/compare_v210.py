@@ -61,6 +61,7 @@ def compare(request):
             'ai': ai,
             'mean': _mean_scores(ai['axes']),
             'scored_axes': ai['scored_axes'],
+            'remove_url': _url(selected=[other for other in ids if other != company.pk], kind=kind),
         })
     rows = []
     for index, axis in enumerate(axes_for(kind)):
@@ -91,10 +92,6 @@ def compare(request):
         'page': page,
         'choose_work_url': _url(selected=ids, kind='work', q=q),
         'choose_interview_url': _url(selected=ids, kind='interview', q=q),
-        'remove_links': [
-            _url(selected=[other for other in ids if other != pk], kind=kind, q=q)
-            for pk in ids
-        ],
         'previous_url': (_url(selected=ids, kind=kind, q=q,
                               page=page.previous_page_number()) if page.has_previous() else None),
         'next_url': (_url(selected=ids, kind=kind, q=q,
