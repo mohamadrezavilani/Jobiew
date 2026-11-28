@@ -141,6 +141,11 @@ def source_matches(source, kind, minimums, *, coverage='all'):
 
 def company_matches(scorecard, minimums, *, coverage='all'):
     """AI and users are separate; mixing partial satisfaction is forbidden."""
+    if coverage == 'none':
+        # Unreleased/absent sources must not become fictitious zero-score votes.
+        return not minimums and not any(
+            source.get('available') for source in scorecard['sources'].values()
+        )
     if not minimums and coverage == 'all':
         return True  # directory still lists companies that lack released scores
     return any(
