@@ -5,6 +5,7 @@ from criteria_v2 import legacy_bridge as dual_legacy_bridge
 from companies import views as company_views
 from companies import homepage_preview_v219
 from companies import homepage_public_v220
+from companies.public_scorecard_v210 import public_scorecard_api
 from companies.research_five_criteria_v7 import staff_five_criteria_preview
 from companies.research_five_criteria_compare_v12 import staff_five_criteria_compare
 from companies.research_five_criteria_analytics_v13 import staff_five_criteria_analytics
@@ -26,5 +27,6 @@ urlpatterns=[
     path('evaluation-guide/', company_views.evaluation_guide, name='evaluation-guide'),
     path('how-it-works/', company_views.how_it_works, name='how-it-works'),
     path('map/', company_views.company_map, name='company-map'),
+    path('api/companies/<str:pk>/scorecard/', public_scorecard_api, name='public-company-scorecard'),
     path('api/locations.geojson',company_views.approved_geojson,name='verified-company-locations'),
 ]
