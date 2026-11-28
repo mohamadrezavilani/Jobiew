@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
 <link rel="stylesheet" href="{% static 'companies/css/home_v210.css' %}">
 <script defer src="{% static 'companies/js/home_v210.js' %}"></script>
+<script defer src="{% static 'companies/js/home_filter_v211.js' %}"></script>
 <script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
 </head>
 <body class="home-v210" data-geojson-url="{% url 'verified-company-locations' %}" data-map-url="{% url 'company-map' %}">
@@ -30,6 +31,9 @@
   </div>
   <form method="get" action="{% url 'home-v210-preview' %}" role="search">
     <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="sort" value="{{ sort }}">
+     <input type="hidden" name="coverage" value="{{ coverage }}">
+     {% if job_family %}<input type="hidden" name="family" value="{{ job_family }}">{% endif %}
+     {% for axis in filter_axes %}{% if axis.minimum != None %}<input type="hidden" name="{{ axis.name }}" value="{{ axis.minimum }}">{% endif %}{% endfor %}
     {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}
     {% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
     <label class="search" for="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
@@ -46,13 +50,18 @@
    <div class="workspace-heading-actions">
     <form method="get" action="{% url 'home-v210-preview' %}" class="discovery-tools">
      <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="mode" value="{{ mode }}">
+      <input type="hidden" name="coverage" value="{{ coverage }}">
+      {% if job_family %}<input type="hidden" name="family" value="{{ job_family }}">{% endif %}
+      {% for axis in filter_axes %}{% if axis.minimum != None %}<input type="hidden" name="{{ axis.name }}" value="{{ axis.minimum }}">{% endif %}{% endfor %}
      {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}
      {% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
-     <button type="button" class="tool" id="open" aria-controls="drawer" aria-expanded="false" aria-haspopup="dialog">فیلترها</button>
+     <button type="button" class="tool" id="open" aria-controls="drawer" aria-expanded="false" aria-haspopup="dialog">فیلترها{% if filter_active_count %} ({{ filter_active_count }}){% endif %}</button>
      <label class="sort-control" for="sort"><span>مرتب‌سازی:</span>
       <select class="tool" id="sort" name="sort">
        <option value="most"{% if sort == 'most' %} selected{% endif %}>تعداد تجربهٔ قابل فهرست</option>
        <option value="name"{% if sort == 'name' %} selected{% endif %}>نام شرکت</option>
+        <option value="ai_count"{% if sort == 'ai_count' %} selected{% endif %}>بیشترین متنِ دارای امتیاز منتشرشده</option>
+        <option value="ai_score"{% if sort == 'ai_score' %} selected{% endif %}>بالاترین میانگین تحلیل متن‌های منتشرشده</option>
       </select>
      </label><button class="tool" type="submit">اعمال ترتیب</button>
     </form>
@@ -60,7 +69,7 @@
   </div>
   <div class="discovery-results-bar">
    <div class="map-results-heading"><div class="map-results-title"><h2>شرکت‌ها روی نقشه</h2></div>
-    <div class="active-filters">{% if verified %}<span>هویت و زمینهٔ فعالیت تأییدشده</span>{% endif %}{% if has_records %}<span>دارای تجربهٔ قابل فهرست</span>{% endif %}</div>
+    <div class="active-filters">{% if verified %}<span>هویت و زمینهٔ فعالیت تأییدشده</span>{% endif %}{% if has_records %}<span>دارای تجربهٔ قابل فهرست</span>{% endif %}{% if job_family %}{% for family in families %}{% if family.0 == job_family %}<span>حوزهٔ شغلی: {{ family.1 }}</span>{% endif %}{% endfor %}{% endif %}{% if coverage != 'all' %}<span>پوشش: {% if coverage == 'sufficient' %}تمام شش بُعد کافی{% elif coverage == 'partial' %}پوشش محدود{% else %}بدون امتیاز منتشرشده{% endif %}</span>{% endif %}{% for axis in filter_axes %}{% if axis.minimum != None %}<span>{{ axis.label }}: حداقل {{ axis.minimum }}</span>{% endif %}{% endfor %}</div>
    </div>
    <div class="listtitles"><span>شرکت</span><span>امتیاز مستقیم کاربران</span><span>تحلیل متن‌های منتشرشده</span></div>
   </div>
@@ -77,7 +86,7 @@
      <article class="company" data-company-id="{{ item.company.pk }}">
       <a class="company-name-link" href="{% url 'company-detail' item.company.pk %}">
        <span class="logo" aria-hidden="true">{{ item.company.display_name|slice:':1' }}</span>
-       <span><span class="cname">{{ item.company.display_name }}</span><small class="axis-data-count">{{ item.company.experience_count }} تجربهٔ {% if mode == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست</small></span>
+       <span><span class="cname">{{ item.company.display_name }}</span><small class="axis-data-count">{{ item.company.experience_count }} تجربهٔ {% if mode == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست در کل شرکت</small></span>
       </a>
       <div class="source-cell" aria-label="امتیاز مستقیم کاربران"><span class="source-empty">هنوز در دسترس نیست</span><small class="axis-data-count">احراز هویت و رأی مستقیم در دست توسعه</small></div>
       <div class="source-cell" aria-label="امتیاز منتشرشدهٔ تحلیل متن‌ها">
@@ -97,9 +106,9 @@
      {% endfor %}
     </div>
     <nav class="pagination" aria-label="صفحه‌بندی">
-    {% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;mode={{ mode }}&amp;sort={{ sort }}&amp;page={{ page.previous_page_number }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}">صفحهٔ قبل</a>{% endif %}
+    {% if page.has_previous %}<a href="?{{ preserved_query }}&amp;page={{ page.previous_page_number }}">صفحهٔ قبل</a>{% endif %}
     <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;mode={{ mode }}&amp;sort={{ sort }}&amp;page={{ page.next_page_number }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}">صفحهٔ بعد</a>{% endif %}
+    {% if page.has_next %}<a href="?{{ preserved_query }}&amp;page={{ page.next_page_number }}">صفحهٔ بعد</a>{% endif %}
     </nav>
   </section>
  </section>
@@ -107,7 +116,7 @@
   <div class="home-section-heading"><h2 id="home-start-title">از کجا شروع کنم؟</h2><p>نام شرکت را می‌دانی یا هنوز در حال انتخابی؟ از معیارهای خودت شروع کن.</p></div>
   <ol class="home-start-grid">
    <li><span class="home-step" aria-hidden="true">۱</span><h3>شرکت‌ها را پیدا کن</h3><p>نام شرکت را جست‌وجو کن یا شرکت‌های روی نقشه را ببین. انتخاب یک شرکت، ردیف آن را در لیست و پین آن را روی نقشه مشخص می‌کند.</p></li>
-   <li><span class="home-step" aria-hidden="true">۲</span><h3>معیارهای مهمت را مشخص کن</h3><p>بین شرایط کاری و شرایط مصاحبه انتخاب کن. در نسخهٔ فعلی، شرکت را بر اساس نوع تجربه و وضعیت بررسی پیدا کن؛ فیلتر تخصصی شش‌معیاری در حال توسعه است.</p></li>
+   <li><span class="home-step" aria-hidden="true">۲</span><h3>معیارهای مهمت را مشخص کن</h3><p>بین شرایط کاری و شرایط مصاحبه انتخاب کن. در نسخهٔ فعلی، شرکت را بر اساس نوع تجربه و وضعیت بررسی پیدا کن؛ حداقل امتیاز هر بُعد، پوشش داده و حوزهٔ شغلی را در فیلترها تنظیم کن.</p></li>
    <li><span class="home-step" aria-hidden="true">۳</span><h3>دو منبع را کنار هم بخوان</h3><p>در نسخهٔ نهایی نمودار کاربران و تحلیل متن‌ها جدا نمایش داده خواهند شد؛ اکنون فقط امتیازهای منتشرشدهٔ تحلیل متن‌ها قابل نمایش‌اند. برای دیدن جزئیات هر بُعد، نشانگر را روی نمودار ببر یا آن را انتخاب کن.</p></li>
   </ol>
  </section>
@@ -117,14 +126,14 @@
    <article class="home-reading-card"><span class="home-card-tag">دو منبع مستقل</span><h3>امتیاز کاربران و تحلیل متن‌ها چه فرقی دارند؟</h3><p>امتیاز کاربران نمره‌ای است که افراد مستقیم داده‌اند؛ تحلیل متن‌ها برآورد هوش مصنوعی از نوشته‌های آن‌هاست و ممکن است با نمرهٔ مستقیم متفاوت باشد. تعداد دادهٔ این دو منبع ممکن است هم‌پوشانی داشته باشد؛ آن‌ها را با هم جمع نمی‌کنیم و امتیاز ترکیبی نمی‌سازیم.</p></article>
    <article class="home-reading-card"><span class="home-card-tag">راهنمای نمودار</span><h3>هر شش‌ضلعی چه چیزی نشان می‌دهد؟</h3><p>هر محور یک بُعد از تجربه است و نمره‌ها از ۱ تا ۱۰ هستند؛ هرچه نقطه از مرکز دورتر باشد، ارزیابی آن بُعد مثبت‌تر است. عدد وسط، میانگین همان منبع است. دو شرکت با میانگین مشابه ممکن است در بُعدهای مختلف نقاط قوت و ضعف متفاوتی داشته باشند.</p></article>
    <article class="home-reading-card"><span class="home-card-tag">پوشش داده</span><h3>اطلاعات کافی با امتیاز بالا فرق دارد</h3><p>برای هر بُعد، ۱ تا ۵ دادهٔ مرتبط یعنی اطلاعات محدود و با رنگ کهربایی نمایش داده می‌شود؛ از ۶ داده به بالا، وضعیت کافی است. بُعد بدون داده خالی می‌ماند و نمرهٔ صفر نمی‌گیرد. این آستانه یک قاعدهٔ اولیه است و تضمین اعتبار آماری یا نمایندگی همهٔ افراد نیست.</p></article>
-   <article class="home-reading-card"><span class="home-card-tag">زمینهٔ تجربه</span><h3>کار، مصاحبه و حوزهٔ شغلی را جدا ببین</h3><p>تجربهٔ کار و تجربهٔ مصاحبه دو ارزیابی مستقل‌اند. شرایط تیم‌ها و حوزه‌های شغلی یک شرکت هم می‌تواند متفاوت باشد. در نسخهٔ کامل امکان انتخاب حوزهٔ شغلی فراهم می‌شود؛ تا آن زمان نمرهٔ شرکت را تعمیم قطعی به تمام تیم‌ها نده.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">زمینهٔ تجربه</span><h3>کار، مصاحبه و حوزهٔ شغلی را جدا ببین</h3><p>تجربهٔ کار و تجربهٔ مصاحبه دو ارزیابی مستقل‌اند. شرایط تیم‌ها و حوزه‌های شغلی یک شرکت هم می‌تواند متفاوت باشد. فیلتر حوزهٔ شغلی فقط تجربه‌هایی را محاسبه می‌کند که دسته‌بندی انسانی معتبر دارند؛ نبود داده به معنی وضعیت نامناسب آن تیم نیست.</p></article>
   </div>
  </section>
  <section class="home-info home-faq" aria-labelledby="home-faq-title">
   <div class="home-section-heading"><h2 id="home-faq-title">پرسش‌های رایج</h2><p>چند نکته برای استفاده از جست‌وجو، فیلترها و مرتب‌سازی.</p></div>
   <div class="home-faq-list">
    <details><summary>شرط‌های فیلتر روی کدام نمودار بررسی می‌شوند؟</summary><p>حداقل امتیازها و پوشش داده برای هر منبع جدا بررسی می‌شوند. شرکت زمانی نمایش داده می‌شود که حداقل یکی از دو منبع، همهٔ شرط‌های انتخابی را داشته باشد؛ نمره‌ها یا تعداد دادهٔ دو منبع با هم ترکیب نمی‌شوند.</p></details>
-   <details><summary>شرکت‌ها با چه ترتیبی نمایش داده می‌شوند؟</summary><p>در این مرحله، ترتیب فهرست بر اساس تعداد تجربه‌های قابل فهرست یا نام شرکت است. مرتب‌سازی براساس امتیاز هر منبع در نسخهٔ بعد از تکمیل داده‌های قابل نمایش فعال می‌شود. در ترتیب امتیازی، بین شرکت‌های هم‌امتیاز، تعداد دادهٔ بیشتر اولویت دارد و شرکت‌های بدون امتیاز در پایان قرار می‌گیرند.</p></details>
+   <details><summary>شرکت‌ها با چه ترتیبی نمایش داده می‌شوند؟</summary><p>در این مرحله، ترتیب فهرست بر اساس تعداد تجربه‌های قابل فهرست یا نام شرکت است. مرتب‌سازی بر اساس تعداد متن‌های قابل ارزیابی یا میانگین امتیازهای منتشرشدهٔ تحلیل متن‌ها نیز فعال است؛ امتیاز کاربران تا راه‌اندازی رأی‌دهی مستقیم موجود نیست. در ترتیب امتیازی، بین شرکت‌های هم‌امتیاز، تعداد دادهٔ بیشتر اولویت دارد و شرکت‌های بدون امتیاز در پایان قرار می‌گیرند.</p></details>
    <details><summary>چرا تعداد تجربه‌ها با تعداد دادهٔ هر بُعد یکسان نیست؟</summary><p>هر تجربه ممکن است فقط دربارهٔ بعضی بُعدها اطلاعات قابل ارزیابی داشته باشد. یک متن هم می‌تواند برای چند بُعد داده داشته باشد؛ اما تکرار یک موضوع در همان متن، تعداد دادهٔ آن بُعد را بیشتر نمی‌کند. بنابراین مجموع شمارش بُعدها لزوماً با تعداد کل تجربه‌ها برابر نیست.</p></details>
   </div>
  </section>
@@ -145,7 +154,36 @@
     <label for="filter-query">نام شرکت<input id="filter-query" type="search" name="q" value="{{ q }}" maxlength="100"></label>
     <label><input type="checkbox" name="verified" value="1"{% if verified %} checked{% endif %}> فقط شرکت‌هایی که هویت، فناوری و ارتباطشان با تهران تأیید شده</label>
     <label><input type="checkbox" name="has_records" value="1"{% if has_records %} checked{% endif %}> فقط شرکت‌های دارای تجربهٔ {% if mode == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست</label>
-    <p class="disabled-note">فیلتر حداقل امتیاز شش‌محوری، خانواده‌های شغلی و پوشش داده پس از تکمیل سرویس تجمیع و تست روی تمام شرکت‌ها اضافه می‌شوند؛ فیلتر نمایشی و گمراه‌کننده نشان نمی‌دهیم.</p>
+    <div class="filter-selects">
+      {% if mode == 'work' %}<label for="family-filter">حوزهٔ شغلی
+       <select id="family-filter" name="family"><option value="">همهٔ حوزه‌ها</option>
+         {% for family in families %}<option value="{{ family.0 }}"{% if job_family == family.0 %} selected{% endif %}>{{ family.1 }}</option>{% endfor %}
+       </select></label>
+       <p class="disabled-note">حوزه‌ها فقط با تصمیم ثبت‌شدهٔ بازبین محاسبه می‌شوند؛ عنوان شغلی ناشناخته خودکار دسته‌بندی نمی‌شود.</p>
+      {% endif %}
+      <label for="coverage-filter">پوشش داده در همان منبع
+       <select id="coverage-filter" name="coverage">
+        <option value="all"{% if coverage == 'all' %} selected{% endif %}>همهٔ وضعیت‌ها</option>
+        <option value="sufficient"{% if coverage == 'sufficient' %} selected{% endif %}>هر شش بُعد با اطلاعات کافی</option>
+        <option value="partial"{% if coverage == 'partial' %} selected{% endif %}>دارای امتیاز با پوشش محدود</option>
+        <option value="none"{% if coverage == 'none' %} selected{% endif %}>بدون دادهٔ قابل انتشار</option>
+       </select></label>
+    </div>
+    <fieldset class="axis-filter-fieldset">
+     <legend>حداقل امتیاز مورد انتظار از ۱ تا ۱۰</legend>
+     <p class="disabled-note">برای هر بُعد مقدار «بدون شرط» یعنی غیرفعال. تمام حداقل‌های انتخابی باید در یک منبع مستقل برآورده شوند. امتیاز کاربران هنوز فعال نیست.</p>
+     <svg id="filter-six-preview" viewBox="0 0 320 320" role="img" aria-label="پیش‌نمایش گرافیکی حداقل امتیازهای انتخاب‌شده"><circle cx="160" cy="160" r="112" fill="none" stroke="#dae7ef"/><circle cx="160" cy="160" r="56" fill="none" stroke="#edf2f6"/><g id="filter-six-shapes"></g></svg>
+     <div class="axis-filter-controls">
+     {% for axis in filter_axes %}
+       <label class="axis-filter-item" for="filter-{{ axis.key }}">{{ axis.label }}
+        <select id="filter-{{ axis.key }}" name="{{ axis.name }}" data-axis-index="{{ forloop.counter0 }}" data-axis-label="{{ axis.label }}">
+          <option value=""{% if axis.minimum == None %} selected{% endif %}>بدون شرط</option>
+          {% for i in filter_scores %}<option value="{{ i }}"{% if i == axis.minimum %} selected{% endif %}>حداقل {{ i }}</option>{% endfor %}
+        </select>
+       </label>
+     {% endfor %}
+     </div>
+    </fieldset>
     <div class="dfoot"><a class="reset" href="{% url 'home-v210-preview' %}">حذف فیلترها</a><button class="apply" type="submit">اعمال فیلترها</button></div>
   </form>
 </aside>
