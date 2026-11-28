@@ -7,13 +7,14 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 from .models import Company
+from .search_v210 import search_companies
 from criteria_v2.views import framework_context as dual_framework_context
 
 
 def index(request):
     qs=Company.objects.order_by('display_name','id')
     q=request.GET.get('q','').strip()[:100]
-    if q:qs=qs.filter(display_name__icontains=q)
+    if q:qs=search_companies(qs,q)
     page=Paginator(qs,30).get_page(request.GET.get('page'))
     return render(request,'companies/index.html',{'page':page,'q':q})
 
