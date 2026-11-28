@@ -6,6 +6,7 @@ from companies import views as company_views
 from companies import homepage_preview_v219
 from companies import home_v210
 from companies import profile_v210
+from companies.compare_v210 import compare as compare_companies
 from companies import homepage_public_v220
 from companies.public_scorecard_v210 import public_scorecard_api
 from companies.research_five_criteria_v7 import staff_five_criteria_preview
@@ -28,6 +29,7 @@ urlpatterns=[
     path('internal/companies/<str:pk>/five-criteria/', dual_legacy_bridge.historical_preview, name='company-five-criteria-private-preview'),
     path('internal/companies/compare-five-criteria/', dual_legacy_bridge.historical_compare, name='company-five-criteria-private-compare'),
     path('internal/companies/analytics-five-criteria/', dual_legacy_bridge.historical_analytics, name='company-five-criteria-private-analytics'),
+    path('compare/', compare_companies, name='company-compare'),
     path('evaluation-guide/', company_views.evaluation_guide, name='evaluation-guide'),
     path('how-it-works/', company_views.how_it_works, name='how-it-works'),
     path('map/', company_views.company_map, name='company-map'),
