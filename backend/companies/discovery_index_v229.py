@@ -184,6 +184,8 @@ def build_index_batch(*, limit=1, apply=False):
             for kind, family in SCOPES:
                 card = public_scorecard(company, kind, family=family or None)
                 values = projection_values(card['sources']['ai'], kind)
+                if values['available'] and release_id is None:
+                    raise ValueError('INDEX_VISIBLE_SCORE_WITHOUT_PUBLISHED_RELEASE')
                 CriteriaDiscoveryIndexRow.objects.update_or_create(
                     company=company, source_kind=kind, family=family,
                     defaults={**values, 'release_event_id':release_id,
@@ -289,13 +291,27 @@ def indexed_discovery_page(qs, request, *, kind, family, minimums,
         build_generation=generation))
     if len(stored) != len(companies):
         raise StaleDiscoveryIndex('INDEX_ROWS_INCOMPLETE')
-    cards = {
-        row.company_id: {
-            'company_id': row.company_id, 'kind':kind,
-            'job_family': family, 'sources': {
-                'ai':row.source, 'users':blank_source(kind)},
-            'user_voting_available':False,
-        } for row in stored if row.available
-    }
+    cards = {}
+    for row in stored:
+        try:
+            checked = projection_values(row.source, kind)
+        except ValueError as error:
+            raise StaleDiscoveryIndex('INDEX_INVALID_NUMERIC_SOURCE') from error
+        if (row.available != checked['available']
+                or row.coverage_count != checked['coverage_count']
+                or row.average != checked['average']
+                or row.full_coverage != checked['full_coverage']
+                or row.all_sufficient != checked['all_sufficient']
+                or any(getattr(row, f'score_{i}') != checked[f'score_{i}']
+                       for i in range(1, 7))
+                or (row.available and row.release_event_id is None)):
+            raise StaleDiscoveryIndex('INDEX_COLUMN_MISMATCH_OR_MISSING_RELEASE')
+        if row.available:
+            cards[row.company_id] = {
+                'company_id':row.company_id, 'kind':kind,
+                'job_family':family, 'sources':{
+                    'ai':checked['source'], 'users':blank_source(kind)},
+                'user_voting_available':False,
+            }
     verify_index_generation(generation)
     return page, cards, generation
