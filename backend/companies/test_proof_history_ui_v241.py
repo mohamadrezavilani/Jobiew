@@ -1,0 +1,79 @@
+"""Proof chart UI: no legacy history on anonymous routes, default off."""
+from unittest.mock import patch
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from companies.models import Company
+from criteria_v2.models import CriteriaCompanyReleaseEvent, CriteriaPublicScoreSnapshot
+from criteria_v2.registry import axes_for
+from criteria_v2.proof_history_v240 import capture_proof_observation
+
+
+@override_settings(DEBUG=True)
+class ProofHistoryUIV241Tests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(id='v241-history',display_name='شرکت آزمون',
+            source_name='test',source_url='https://example.test/v241')
+        self.staff = get_user_model().objects.create_superuser(username='v241-staff')
+        self.release = CriteriaCompanyReleaseEvent.objects.create(company=self.company,
+            reviewer=self.staff,decision='published',approved_runs={'1':'a'*64},
+            note='Synthetic proof history chart test, never a real release.')
+        self.key = axes_for('work')[0].key
+        self.flags = {'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
+                      'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1',
+                      'JOBIEW_DISCOVERY_INDEX_V229_ENABLED':'0',
+                      'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0',
+                      'JOBIEW_DUAL6_PUBLICATION_ENABLED':'1',
+                      'JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED':'1',
+                      'JOBIEW_COMPANY_RELEASE_ONLY_ENABLED':'1',
+                      'JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'0',
+                      'JOBIEW_STAFF_LEGACY_HISTORY_V241_ENABLED':'0',
+                      'JOBIEW_HOME_V210_PREVIEW_ENABLED':'1',
+                      'JOBIEW_COMPANY_V210_PREVIEW_ENABLED':'1',
+                      'JOBIEW_HOMEPAGE_PREVIEW_ENABLED':'1'}
+        self.url = reverse('company-detail',args=[self.company.pk])
+        self.rows = [(1,self.key,7)]
+        producer = patch('criteria_v2.proof_history_v240._approved_dimension_rows',
+            side_effect=lambda c,k: list(self.rows) if k == 'work' else [])
+        producer.start()
+        self.addCleanup(producer.stop)
+
+    def test_public_history_off_never_calls_any_history_reader(self):
+        with (patch.dict('os.environ',self.flags),
+              patch('companies.profile_v210.proof_chart_history',side_effect=AssertionError('history disabled')),
+              patch('companies.profile_v210.staff_observed_history',side_effect=AssertionError('legacy private'))):
+            r = self.client.get(self.url)
+        self.assertEqual(r.status_code,200)
+        self.assertNotContains(r,'proof-history-json-v241')
+        self.assertNotContains(r,'staff-history-json-v222')
+
+    def test_public_opt_in_uses_only_live_validated_numeric_points_and_revokes(self):
+        with patch.dict('os.environ',{**self.flags,'JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'1'}):
+            capture_proof_observation(self.company,apply=True)
+            self.rows.append((2,self.key,9))
+            capture_proof_observation(self.company,apply=True)
+            self.rows.pop()
+            self.rows.append((3,self.key,5))
+            capture_proof_observation(self.company,apply=True)
+            r = self.client.get(self.url)
+            self.assertContains(r,'proof-history-json-v241')
+            self.assertNotContains(r,'staff-history-json-v222')
+            self.assertNotContains(r,'commitments')
+            self.assertEqual(len(r.context['observed_history']['work']['points']),2)
+            self.assertTrue(r.context['observed_history']['work']['points'][1]['break_before'])
+            self.assertEqual(r.context['observed_history']['interview']['points'],[])
+            self.rows.clear()
+            revoked = self.client.get(self.url)
+            self.assertEqual(revoked.context['observed_history']['work']['points'],[])
+            self.assertNotContains(revoked,'observed-history-work')
+            self.assertIn('no-store',revoked['Cache-Control'])
+        self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(),3)
+
+    def test_staff_default_uses_proof_history_not_legacy(self):
+        self.client.force_login(self.staff)
+        with (patch.dict('os.environ',self.flags),
+              patch('companies.profile_v210.staff_observed_history',side_effect=AssertionError('legacy disabled'))):
+            capture_proof_observation(self.company,apply=True)
+            r = self.client.get(reverse('company-v210-preview',args=[self.company.pk]))
+        self.assertContains(r,'proof-history-json-v241')
+        self.assertNotContains(r,'staff-history-json-v222')

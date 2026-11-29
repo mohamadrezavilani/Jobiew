@@ -159,19 +159,24 @@ def validated_observations(company, *, kind='work', family=None):
         release_event=release, source_kind=kind, source='ai', family=family or '',
         schema_version=SCHEMA_V2).order_by('-captured_at', '-pk')[:MAX_POINTS]
     points = []
+    gap = False
     for row in reversed(list(candidates)):
         data = row.data
         if (not proof_payload_valid(data, kind)
                 or row.captured_at > timezone.now() or row.captured_at < release.created_at
                 or row.fingerprint != proof_fingerprint(release.pk, kind, family, data)):
+            gap = True
             continue
         if not all(token in live for token in data['commitments']):
+            gap = True
             continue
         observed = [live[token] for token in data['commitments']]
         aggregate = _aggregate(kind, observed, data['threshold'])
         if aggregate != data['aggregate']:
+            gap = True
             continue
-        points.append({'captured_at':row.captured_at, **aggregate})
+        points.append({'captured_at':row.captured_at, 'break_before': gap, **aggregate})
+        gap = False
     if points:
         fresh_release, fresh = _live_rows(company, kind, family)
         if (not fresh_release or fresh_release.pk != release.pk
