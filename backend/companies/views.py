@@ -101,13 +101,15 @@ def detail(request, pk):
 @require_safe
 def evaluation_guide(request):
     """Public, static explanation of the current 6+6 evidence and sufficiency rules."""
-    return render(request, 'companies/evaluation_guide_v210.html')
+    from .sufficiency_ui_v244 import sufficiency_context
+    return render(request, 'companies/evaluation_guide_v210.html', sufficiency_context())
 
 
 @require_safe
 def how_it_works(request):
     """Public, non-promotional explanation of the review and release workflow."""
-    return render(request, 'companies/how_it_works_v210.html')
+    from .sufficiency_ui_v244 import sufficiency_context
+    return render(request, 'companies/how_it_works_v210.html', sufficiency_context())
 
 
 def company_map(request):

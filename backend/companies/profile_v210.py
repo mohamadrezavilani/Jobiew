@@ -17,6 +17,7 @@ from companies.public_scorecard_v210 import public_scorecard
 from companies.map_visibility_v232 import verified_company_locations
 from companies.staff_history_v222 import staff_observed_history
 from companies.proof_chart_history_v241 import proof_chart_history, public_history_enabled
+from companies.sufficiency_ui_v244 import sufficiency_context
 from criteria_v2.registry import axes_for
 from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS, current_family_experience_ids
 
@@ -114,6 +115,7 @@ def render_design(request, pk, *, private):
     # Existing public-map verification gates, not free-form source addresses.
     verified_location = verified_company_locations().filter(company=company).first()
     response = render(request, 'companies/profile_v210.html', {
+        **sufficiency_context(),
         'company': company, 'work': work, 'interview': interview,
         'scopes': (work, interview),
         'verified_location': verified_location,

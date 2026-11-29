@@ -19,6 +19,7 @@ from .homepage_preview_v219 import (
 )
 from .public_scorecard_v210 import blank_source
 from .discovery_v211 import InvalidDiscoveryFilter, discovery_context
+from .sufficiency_ui_v244 import sufficiency_context
 
 
 def _numeric_average(axes):
@@ -94,6 +95,7 @@ def render_design(request, *, private):
             'polygon': polygon,
             'points': points,
         })
+    context.update(sufficiency_context())
     context.update({'cards': cards, 'private_preview': private,
                     'home_action': reverse('home-v210-preview' if private else 'company-index'),
                     'profile_preview_enabled': private and os.environ.get('JOBIEW_COMPANY_V210_PREVIEW_ENABLED', '0') == '1'})
