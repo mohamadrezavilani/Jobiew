@@ -189,3 +189,55 @@ class DiscoveryV211IntegrationTests(TestCase):
             self.assertEqual(configured_live_release_scan_cap(), 2500)
         with patch.dict('os.environ', {'JOBIEW_DISCOVERY_MAX_LIVE_RELEASE_SCAN':'2'}):
             self.assertEqual(configured_live_release_scan_cap(), 2)
+
+    def test_default_browsing_checks_only_published_companies_on_current_page(self):
+        # Twenty-nine directory rows; releases for #0 and #28 only.
+        # Page one may verify #0, but must not query #28 until page two.
+        with (self.flags,
+              patch('companies.discovery_v211.release_flags_enabled', return_value=True),
+              patch('companies.discovery_v211.public_scorecard',
+                    side_effect=self.fake) as scorecard):
+            first = self.client.get(self.url, {'sort': 'name'})
+            self.assertEqual(first.status_code, 200)
+            self.assertEqual(first.context['page'].paginator.count, 29)
+            self.assertEqual(scorecard.call_count, 1)
+            self.assertEqual(scorecard.call_args.args[0].pk, self.low.pk)
+            second = self.client.get(self.url, {'sort': 'name', 'page': '2'})
+            self.assertEqual(second.status_code, 200)
+            self.assertEqual(scorecard.call_count, 2)
+            self.assertEqual(scorecard.call_args.args[0].pk, self.high.pk)
+            self.assertTrue(second.context['cards'][-1]['ai']['available'])
+        self.assertEqual(len(first.context['cards']), 24)
+
+    def test_empty_coverage_reuses_negative_verdict_and_never_rescans_cards(self):
+        # Rechecking cards here could contradict the global coverage=none
+        # result, incur N+1 DB reads, or expose a newly released score on
+        # an explicitly scoreless result page.
+        with (self.flags,
+              patch('companies.discovery_v211.release_flags_enabled', return_value=True),
+              patch('companies.discovery_v211.public_scorecard',
+                    side_effect=self.fake) as scorecard):
+            response = self.client.get(self.url, {'coverage': 'none', 'sort': 'name'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['page'].paginator.count, 27)
+        self.assertEqual(scorecard.call_count, 2)
+        self.assertEqual(len(response.context['cards']), 24)
+        self.assertTrue(all(not card['ai']['available']
+                            for card in response.context['cards']))
+        self.assertNotContains(response, 'PRIVATE_SOURCE_BODY')
+
+    def test_global_filter_and_ai_sort_do_not_rescan_visible_matches(self):
+        with (self.flags,
+              patch('companies.discovery_v211.release_flags_enabled', return_value=True),
+              patch('companies.discovery_v211.public_scorecard',
+                    side_effect=self.fake) as scorecard):
+            filtered = self.client.get(self.url, {'min_'+self.axis: '8'})
+            self.assertEqual(scorecard.call_count, 2)
+            sorted_all = self.client.get(self.url, {'sort': 'ai_score'})
+            self.assertEqual(scorecard.call_count, 4)
+        self.assertEqual(filtered.context['page'].paginator.count, 1)
+        self.assertEqual(filtered.context['cards'][0]['company'].pk, self.high.pk)
+        self.assertEqual(sorted_all.context['page'].paginator.count, 29)
+        self.assertEqual(sorted_all.context['cards'][0]['company'].pk, self.high.pk)
+        self.assertEqual(sorted_all.context['cards'][1]['company'].pk, self.low.pk)
+        self.assertFalse(sorted_all.context['cards'][2]['ai']['available'])
