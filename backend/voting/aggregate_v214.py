@@ -62,6 +62,11 @@ def aggregate_verified_active_votes(company, kind, *, family=None):
         if not _DIGEST_PATTERN.fullmatch(identity.subject_digest or ''):
             continue
         revision = active.revision
+        # QuerySet.update/bulk operations bypass ActiveVote.clean(). On reads,
+        # independently reject a corrupted cross-user pointer rather than
+        # lending a verified account's identity to another person's scores.
+        if revision.user_id != active.user_id:
+            continue
         try:
             valid = validate_six_scores(
                 kind, revision.scores, family=revision.job_family or None)
