@@ -30,7 +30,7 @@ jobs:
           cd backend
           python manage.py check
           python manage.py makemigrations --check --dry-run
-          python manage.py test companies.test_company_ui_v23 companies.test_company_experiences_admin_v103 companies.test_public_map_v24 companies.test_homepage_preview_v219 companies.test_homepage_public_v220 assessments.test_five_criteria_contract_v6 criteria_v2 voting.test_preview_v216 voting.test_identity_digest_v219 --noinput -v 1
+          python manage.py test companies.test_company_ui_v23 companies.test_company_experiences_admin_v103 companies.test_public_map_v24 companies.test_homepage_preview_v219 companies.test_homepage_public_v220 assessments.test_five_criteria_contract_v6 experiences.test_job_family_coverage_v220 experiences.test_job_families_v211 companies.test_release_readiness_v220 criteria_v2 voting.test_preview_v216 voting.test_identity_digest_v219 --noinput -v 1
 
   postgres-synthetic:
     name: Private checkpoint PostgreSQL concurrency (synthetic only)
