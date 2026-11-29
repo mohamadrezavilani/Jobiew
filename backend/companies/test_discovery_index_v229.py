@@ -37,6 +37,24 @@ def synthetic_released_axis(kind, score):
 
 
 class IndexedSourceContractV229Tests(SimpleTestCase):
+    def test_migration_never_installs_global_trigger_on_production_jobiew(self):
+        from importlib import import_module
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        migration = import_module(
+            'criteria_v2.migrations.0009_discovery_index_epoch_v229')
+        editor = SimpleNamespace(
+            connection=SimpleNamespace(
+                vendor='postgresql', settings_dict={'NAME': 'jobiew'}),
+            execute=Mock())
+        migration.install_triggers(None, editor)
+        migration.remove_triggers(None, editor)
+        editor.execute.assert_not_called()
+        editor.connection.settings_dict['NAME'] = 'jobiew_stage'
+        migration.install_triggers(None, editor)
+        self.assertEqual(editor.execute.call_count,
+                         len(migration.DIRTY_TABLES) + 1)
+
     def test_eight_scope_contract_and_strict_null_dimensions(self):
         self.assertEqual(SCOPES_PER_COMPANY, 8)
         for kind in ('work', 'interview'):
