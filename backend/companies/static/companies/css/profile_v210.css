@@ -3033,3 +3033,14 @@ a.company-summary-score:focus-visible{outline:3px solid var(--teal);outline-offs
 .company-v210 .profile-job-family select{background:white;max-width:100%}
 .company-v210 .profile-job-family button{background:#07577d;color:#fff;cursor:pointer}
 .company-v210 .profile-job-family p{font-size:13px;line-height:1.9;color:#596d7e;margin:12px 0 0}
+
+/* v222 — staff-only observed-score history. A table is the accessible fallback. */
+.company-v210 .observed-history{min-width:0}
+.company-v210 .observed-history>p{line-height:1.95;margin:9px 0 14px}
+.company-v210 .observed-history-chart{display:block;width:100%;max-width:700px;max-height:240px;margin:10px auto 12px;background:#fbfdfe;border-radius:9px;direction:ltr}
+.company-v210 .observed-history-scroll{max-width:100%;overflow-x:auto}
+.company-v210 .observed-history-table{width:100%;min-width:380px;border-collapse:collapse;text-align:right;font-size:12px;background:#fff}
+.company-v210 .observed-history-table caption{text-align:right;color:#546a7a;font-size:12px;padding:7px}
+.company-v210 .observed-history-table th,.company-v210 .observed-history-table td{border-bottom:1px solid #e2ebf0;padding:8px 10px;white-space:nowrap}
+.company-v210 .observed-history-table thead th{color:#07577d;background:#f5fafd;font-weight:700}
+.company-v210 .observed-history-table tbody tr:hover{background:#f6fafc}
