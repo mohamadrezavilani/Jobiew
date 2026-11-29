@@ -175,6 +175,18 @@ def discovery_context(request):
                               if company.pk in approved}
             page = Paginator(accepted, 24).get_page(request.GET.get('page'))
         context['page'] = page
+    else:
+        # Ordinary browsing needs a scorecard for only the *visible page*.
+        # Do not perform 24 expensive rights/axis rescans for companies
+        # without a current published release. A held/newly unapproved
+        # release fails closed; the scorecard still rechecks live rights.
+        page_companies = list(context['page'].object_list)
+        context['page'].object_list = page_companies
+        if page_companies:
+            from .models import Company
+            scorecards = _public_ai_scores(
+                Company.objects.filter(pk__in=[company.pk for company in page_companies]),
+                kind, None)
     # Keep URL state without exposing arbitrary query keys or duplicate controls.
     raw = request.GET.copy()
     raw.pop('page', None)
