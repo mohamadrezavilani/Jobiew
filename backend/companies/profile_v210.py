@@ -16,6 +16,7 @@ from companies.home_v210 import _numeric_average
 from companies.public_scorecard_v210 import public_scorecard
 from companies.map_visibility_v232 import verified_company_locations
 from companies.staff_history_v222 import staff_observed_history
+from companies.proof_chart_history_v241 import proof_chart_history, public_history_enabled
 from criteria_v2.registry import axes_for
 from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS, current_family_experience_ids
 
@@ -97,8 +98,16 @@ def render_design(request, pk, *, private):
         work_qs = work_qs.filter(pk__in=ids)
     work = _scope(company, 'work', work_qs.count(), family=family)
     interview = _scope(company, 'interview', qs.filter(source_kind='interview').count())
-    observed_history = (staff_observed_history(company, family=family) if private
-                        else {'work': {'points': []}, 'interview': {'points': []}})
+    # Legacy snapshots remain available only for an explicit staff diagnostic;
+    # normal staff and public candidate never treat v1 as proven history.
+    legacy_history = private and os.environ.get('JOBIEW_STAFF_LEGACY_HISTORY_V241_ENABLED', '0') == '1'
+    show_history = private or public_history_enabled()
+    if legacy_history:
+        observed_history = staff_observed_history(company, family=family)
+    elif show_history:
+        observed_history = proof_chart_history(company, family=family)
+    else:
+        observed_history = {'work': {'points': []}, 'interview': {'points': []}}
     # Keep source-specific history inside its matching work/interview panel.
     work['history'] = observed_history['work']
     interview['history'] = observed_history['interview']
@@ -111,6 +120,8 @@ def render_design(request, pk, *, private):
         'family_options': JOB_FAMILIES,
         'selected_family': family,
         'observed_history': observed_history,
+        'show_history': show_history,
+        'legacy_history': legacy_history,
         'private_preview': private,
         'profile_action': reverse('company-v210-preview' if private else 'company-detail', args=[company.pk]),
         'home_preview_enabled': private and os.environ.get('JOBIEW_HOME_V210_PREVIEW_ENABLED', '0') == '1',

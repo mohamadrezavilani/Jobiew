@@ -163,7 +163,8 @@ class StaffObservedHistoryV222Tests(TestCase):
     def test_private_profile_render_only_for_staff_and_numeric_no_source(self):
         self.add('work', 7)
         url = reverse('company-v210-preview', args=[self.company.pk])
-        flags = {'JOBIEW_COMPANY_V210_PREVIEW_ENABLED':'1',
+        flags = {'JOBIEW_STAFF_LEGACY_HISTORY_V241_ENABLED':'1',
+                 'JOBIEW_COMPANY_V210_PREVIEW_ENABLED':'1',
                  'JOBIEW_HOMEPAGE_PREVIEW_ENABLED':'1'}
         with patch.dict('os.environ', flags):
             self.client.logout()

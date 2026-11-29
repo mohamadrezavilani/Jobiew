@@ -234,7 +234,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             },
         }
         with (patch.dict(os.environ, self.flags),
-              patch('companies.profile_v210.staff_observed_history', return_value=fake)):
+              patch('companies.profile_v210.proof_chart_history', return_value=fake)):
             with self.browser_page(390, 844) as page:
                 self.open_page(
                     page, reverse('company-v210-preview', args=[self.company.pk]),

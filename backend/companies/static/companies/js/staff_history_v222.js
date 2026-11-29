@@ -1,9 +1,9 @@
-/* Private staff-only history: independently plotted, release-gated snapshot axes.
+/* Numeric history: independently plotted, release-gated snapshot axes.
  * No fetch, persistence, synthetic points or interpolation across missing scores.
  */
 (() => {
   'use strict';
-  const source = document.getElementById('staff-history-json-v222');
+  const source = document.getElementById('proof-history-json-v241') || document.getElementById('staff-history-json-v222');
   if (!source) return;
   let history;
   try { history = JSON.parse(source.textContent); } catch (_) { return; }
@@ -30,7 +30,7 @@
     const scope = history[kind];
     if (!svg || !controls || !detail || !Array.isArray(scope?.points)
         || !Array.isArray(scope.axis_labels) || scope.axis_labels.length !== 6) continue;
-    const rows = scope.points.map(row => ({time: Date.parse(row.captured_at), axes: row.axes}))
+    const rows = scope.points.map(row => ({time: Date.parse(row.captured_at), axes: row.axes, breakBefore: row.break_before === true}))
       .filter(row => Number.isFinite(row.time) && Array.isArray(row.axes) && row.axes.length === 6)
       .sort((a,b) => a.time-b.time);
     if (!rows.length) continue;
@@ -67,6 +67,7 @@
           segment = [];
         }
         for (const row of rows) {
+          if (row.breakBefore) flush();
           const a = row.axes[i];
           if (!valid(a)) { flush(); continue; }
           segment.push(x(row.time)+','+y(a.score));

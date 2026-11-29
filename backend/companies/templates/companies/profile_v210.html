@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
 <link rel="stylesheet" href="{% static 'companies/css/profile_v210.css' %}">
 <script defer src="{% static 'companies/js/profile_v210.js' %}"></script>
-{% if private_preview %}<script defer src="{% static 'companies/js/staff_history_v222.js' %}"></script>{% endif %}
+{% if show_history %}<script defer src="{% static 'companies/js/staff_history_v222.js' %}"></script>{% endif %}
 <script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
 </head>
 <body class="company-v210">
@@ -111,8 +111,9 @@
    </div>
    <div class="reference-trend-card observed-history">
     <h3>روند امتیازهای {{ scope.label }}</h3>
+    {% if legacy_history %}<p>نمای تشخیصی قدیمی ویژهٔ مدیر؛ سهم تک‌تک تجربه‌ها در این نقاط قابل اثبات نیست. این داده برای نمایش عمومی معتبر نیست.</p>{% endif %}
     {% if scope.history.points %}
-     <p>نقاط واقعیِ ثبت مشاهده در مجوز انتشار فعلی؛ زمان ثبت snapshot با زمان وقوع تجربه یکسان نیست. هر خط یک معیار مستقل از تحلیل متن‌هاست؛ نبود داده به معنی صفر نیست. میانگین جدول فقط از محورهای دارای داده محاسبه می‌شود.</p>
+     <p>نقاط واقعیِ ثبت مشاهده در مجوز انتشار فعلی؛ زمان ثبت snapshot با زمان وقوع تجربه یکسان نیست. هر خط یک معیار مستقل از تحلیل متن‌هاست؛ نبود داده به معنی صفر نیست. میانگین جدول فقط از محورهای دارای داده محاسبه می‌شود. {% if not legacy_history %}نقاط فاقد مجوز معتبر حذف می‌شوند و خط از روی شکاف آن‌ها عبور نمی‌کند.{% endif %}</p>
      <svg id="observed-history-{{ scope.kind }}" class="observed-history-chart" viewBox="0 0 660 190" role="img" aria-label="روند واقعی امتیازهای {{ scope.label }}؛ جدول پایین مقادیر دقیق را نشان می‌دهد"></svg>
      <fieldset class="history-axis-controls" id="history-controls-{{ scope.kind }}"><legend>معیارهای نمودار روند</legend></fieldset>
      <p class="history-point-detail" id="history-detail-{{ scope.kind }}" aria-live="polite">برای دیدن جزئیات، نقطه‌ای را انتخاب کنید.</p>
@@ -123,7 +124,7 @@
       </table>
      </div>
     {% else %}
-     <p class="reference-trend-empty">هنوز سری زمانی قابل‌اتکایی برای این بخش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای زمان واقعی مشاهده قرار نمی‌دهیم.</p>
+     <p class="reference-trend-empty">{% if show_history %}هنوز مشاهدهٔ تاریخی قابل‌اتکایی برای نمایش در این بخش وجود ندارد. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای زمان واقعی مشاهده قرار نمی‌دهیم.{% else %}نمایش عمومی تاریخچه هنوز فعال نشده است.{% endif %}</p>
     {% endif %}
    </div>
   </div>
@@ -132,7 +133,7 @@
   </footer>
  </section>
  {% endfor %}
- {% if private_preview %}{{ observed_history|json_script:"staff-history-json-v222" }}{% endif %}
+ {% if legacy_history %}{{ observed_history|json_script:"staff-history-json-v222" }}{% elif show_history %}{{ observed_history|json_script:"proof-history-json-v241" }}{% endif %}
 </section>
 <section class="data-guide" aria-labelledby="data-guide-heading">
  <div class="data-guide-heading"><h2 id="data-guide-heading">این اطلاعات را چطور بخوانیم؟</h2><p>راهنمای امتیازها، پراکندگی تجربه‌ها و خواندن روند تغییرات.</p></div>
@@ -140,10 +141,10 @@
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 4h14v12H9l-4 4V4Z"/><path d="M8 8h8M8 12h5"/></svg><h3>اطلاعات از کجا می‌آیند؟</h3></div><p>این صفحه بر پایهٔ تجربه‌های ثبت‌شدهٔ افراد دربارهٔ کار یا مصاحبه شکل می‌گیرد. امتیازهای مستقیم و متن تجربه‌ها دو منبع جدا هستند. برای تحلیل متن، فقط اطلاعات قابل ارزیابیِ مربوط به هر بُعد شمارش می‌شود؛ تکرار یک موضوع در یک متن، تعداد تجربهٔ آن بُعد را بیشتر نمی‌کند.</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 4v16M17 4v16M4 7l3-3 3 3M14 17l3 3 3-3"/></svg><h3>امتیاز کاربران یا تحلیل متن‌ها؟</h3></div><p>«امتیاز کاربران» نمره‌ای است که افراد مستقیماً داده‌اند؛ «تحلیل متن‌ها» برآورد هوش مصنوعی از نوشته‌های آن‌هاست و ممکن است با امتیاز مستقیم تفاوت داشته باشد. پس از راه‌اندازی منبع کاربران، حالت مقایسه هر دو را جدا نشان خواهد داد؛ چون ممکن است از تجربه‌های مشترک آمده باشند، این اعداد با هم جمع نمی‌شوند و امتیاز ترکیبی نمی‌سازیم.</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="m8 12 3 3 5-6"/></svg><h3>«اطلاعات کافی» یعنی چه؟</h3></div><p>برای هر بُعد، ۱ تا ۵ تجربهٔ مرتبط با رنگ کهرباییِ «اطلاعات ناقص» نمایش داده می‌شود. از ۶ تجربه به بالا، وضعیت «اطلاعات کافی» است. بُعد بدون تجربه خالی می‌ماند، نه اینکه امتیاز صفر بگیرد. این حد یک قاعدهٔ اولیهٔ محصول است و تضمین نمی‌کند تجربه‌ها نمایندهٔ همهٔ افراد باشند.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M12 3v18M4 7.5l16 9M4 16.5l16-9"/></svg><h3>نمره و تعداد تجربه را با هم ببین</h3></div><p>نمره‌ها از ۱ تا ۱۰ هستند؛ نمرهٔ بالاتر به معنی ارزیابی مثبت‌تر است، در نمودار شش‌محوری، رنگ وضعیت کفایت اطلاعات را نشان می‌دهد؛ در نمودار روند، هر رنگ معرف یک پارامتر است و حلقهٔ کهربایی دور نقطه‌ها، کمتر از ۶ تجربه را مشخص می‌کند. تعداد تجربهٔ هر بُعد و هر منبع را جدا بررسی کن. کار و مصاحبه مستقل‌اند و شرایط حوزه‌های شغلی یا تیم‌های یک شرکت هم می‌تواند متفاوت باشد.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M12 3v18M4 7.5l16 9M4 16.5l16-9"/></svg><h3>نمره و تعداد تجربه را با هم ببین</h3></div><p>نمره‌ها از ۱ تا ۱۰ هستند؛ نمرهٔ بالاتر به معنی ارزیابی مثبت‌تر است، در نمودار شش‌محوری، رنگ وضعیت کفایت اطلاعات را نشان می‌دهد؛ در نمودار روند، هر رنگ معرف یک پارامتر است و حلقهٔ کهربایی دور نقطه‌ها، وضعیت اطلاعات ناقص در زمان ثبت را مشخص می‌کند. تعداد تجربهٔ هر بُعد و هر منبع را جدا بررسی کن. کار و مصاحبه مستقل‌اند و شرایط حوزه‌های شغلی یا تیم‌های یک شرکت هم می‌تواند متفاوت باشد.</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 20h16M6 16V9h3v7M11 16V4h3v12M16 16v-5h3v5"/></svg><h3>توزیع نمره‌ها چه می‌گوید؟</h3></div><p>میانگین یکسان می‌تواند پشت دو مجموعهٔ متفاوت از نمره‌ها باشد. پس از راه‌اندازی رأی مستقیم، توزیع نمره‌های کاربران در سه بازهٔ ۱ تا ۴، ۵ تا ۷ و ۸ تا ۱۰ نمایش داده خواهد شد. فعلاً این توزیع در دسترس نیست. عدد هر بازه، تعداد تجربه‌هاست؛ این توزیع مربوط به امتیاز کاربران است، نه برآورد AI.</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4v16h16M5 15l5-6 4 3 6-8"/><circle cx="10" cy="9" r="2"/><circle cx="14" cy="12" r="2"/></svg><h3>هر نقطهٔ زمانی، پس از ثبت تاریخچه، چه خواهد بود؟</h3></div><p>هر نقطه، نمرهٔ به‌روزشده در زمان ثبت یک تغییر را نشان می‌دهد؛ مثلاً پس از ثبت امتیاز جدید یا کشف و تحلیل یک تجربه. تاریخ روی محور، زمان به‌روزرسانی اطلاعات است و لزوماً تاریخ وقوع تجربه نیست. فاصلهٔ نقاط متناسب با فاصلهٔ زمانی آن‌هاست؛ خط بین نقاط فقط تغییرات ثبت‌شده را به هم وصل می‌کند.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#fff"/></svg><h3>چطور روندها را دنبال کنم؟</h3></div><p>{% if private_preview %}با تیک‌های زیر نمودار، در صورت وجود مشاهدات، پارامترهای موردنظرت را روشن یا خاموش کن؛ رنگ هر خط با راهنمای همان پارامتر یکسان است. برای دیدن تاریخ ثبت مشاهده، نمره و تعداد تجربه روی یک نقطه کلیک کن. علت تغییر در snapshot فعلی ثبت نشده و نمایش داده نمی‌شود. در حال حاضر فقط منبع تحلیل متن‌ها فعال است. پس از فعال‌شدن منبع کاربران، مقایسهٔ دو منبع نیز ارائه خواهد شد.{% else %}نمایش عمومی روند امتیازها پس از تکمیل بررسی اعتبار تاریخی و مجوز انتشار هر مشاهده ارائه خواهد شد. فعلاً فقط ارزیابی فعلیِ مجاز نمایش داده می‌شود.{% endif %}</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#fff"/></svg><h3>چطور روندها را دنبال کنم؟</h3></div><p>{% if show_history %}با تیک‌های زیر نمودار، در صورت وجود مشاهدات، پارامترهای موردنظرت را روشن یا خاموش کن؛ رنگ هر خط با راهنمای همان پارامتر یکسان است. برای دیدن تاریخ ثبت مشاهده، نمره و تعداد تجربه روی یک نقطه کلیک کن. علت تغییر در snapshot فعلی ثبت نشده و نمایش داده نمی‌شود. در حال حاضر فقط منبع تحلیل متن‌ها فعال است. پس از فعال‌شدن منبع کاربران، مقایسهٔ دو منبع نیز ارائه خواهد شد.{% else %}نمایش عمومی روند امتیازها پس از تکمیل بررسی اعتبار تاریخی و مجوز انتشار هر مشاهده ارائه خواهد شد. فعلاً فقط ارزیابی فعلیِ مجاز نمایش داده می‌شود.{% endif %}</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6"/><circle cx="12" cy="7" r=".8" fill="currentColor"/></svg><h3>تغییر نمره، تغییر قطعی شرکت نیست</h3></div><p>بالا یا پایین رفتن نمره ممکن است با ثبت تجربه‌های تازه، تغییر ترکیب حوزه‌های شغلی یا به‌روزرسانی تحلیل متن‌ها اتفاق بیفتد. برای مقایسه، حوزه، پارامتر و منبع یکسان را دنبال کن و تعداد تجربه‌های هر نقطه را هم ببین. روندها نشانه‌ای برای بررسی‌اند؛ به‌تنهایی علت تغییر یا بهتر و بدتر شدن قطعی شرایط شرکت را ثابت نمی‌کنند.</p></article>
  </div>
 </section>
