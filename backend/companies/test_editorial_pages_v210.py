@@ -73,7 +73,8 @@ class EditorialPagesV210Tests(SimpleTestCase):
 
     def test_no_private_checkpoint_or_paid_model_calls_for_simple_get(self):
         # Public educational pages are static HTML and must not touch databases.
-        from django.db import connection
-        with patch.object(connection, 'cursor', side_effect=AssertionError('DB used')):
+        # SimpleTestCase already forbids database access. Avoid replacing its
+        # _DatabaseFailure wrapper: Django restores that wrapper on teardown.
+        with patch('django.db.backends.utils.CursorWrapper.execute', side_effect=AssertionError('SQL used')):
             self.assertEqual(self.client.get(reverse('evaluation-guide')).status_code, 200)
             self.assertEqual(self.client.get(reverse('how-it-works')).status_code, 200)

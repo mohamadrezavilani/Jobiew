@@ -1,5 +1,6 @@
 """Private company redesign: 6+6 separation, released data only and verified geography."""
 from pathlib import Path
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -87,14 +88,14 @@ class CompanyProfileV210Tests(TestCase):
         self.assertEqual(response.context['work']['average'], None)
         self.assertEqual(response.context['interview']['average'], None)
         self.assertNotContains(response, 'company-location-dialog')
-        self.assertContains(response, 'هنوز سری زمانی قابل‌اتکایی')
+        self.assertContains(response, 'هنوز مشاهدهٔ تاریخی قابل‌اتکایی')
         self.assertIn('noindex', response['X-Robots-Tag'])
         self.assertIn('no-store', response['Cache-Control'])
 
     def test_unverified_location_is_never_drawn_or_linked(self):
         CompanyLocation.objects.create(
             company=self.company, address='PRIVATE_V210_UNVERIFIED_LOCATION',
-            latitude=35.6892, longitude=51.3890,
+            latitude=Decimal('35.6892'), longitude=Decimal('51.3890'),
             evidence_url='https://example.test/unverified',
             verification_status='unverified',
         )
@@ -111,7 +112,7 @@ class CompanyProfileV210Tests(TestCase):
         CompanyLocationReviewEvent.objects.create(
             company=self.company, decision='verified',
             address='خیابان آزمون، تهران، محل بررسی‌شده',
-            latitude=35.6892, longitude=51.3890,
+            latitude=Decimal('35.6892'), longitude=Decimal('51.3890'),
             evidence_url='https://example.test/verified-address',
             rationale='مدرک مستقل مختصات موقعیت دفتر برای آزمون مشاهده شده است.',
             reviewer=self.staff,

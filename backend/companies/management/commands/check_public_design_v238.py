@@ -13,6 +13,7 @@ from django.db.migrations.recorder import MigrationRecorder
 
 from companies.management.commands.audit_release_readiness_v220 import REQUIRED_MIGRATIONS
 from companies.management.commands.profile_discovery_v225 import SCENARIOS, profile_discovery
+from criteria_v2.sufficiency_v208 import configured_threshold
 
 # Include existing admin/Claude schema and the verified-map review schema.
 # Never create or migrate any table from this command.
@@ -35,6 +36,8 @@ DISABLED_FLAGS = (
     'JOBIEW_IDENTITY_BINDING_INTERNAL_ENABLED',
     'JOBIEW_STAFF_LEGACY_HISTORY_V241_ENABLED',
     'JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED',
+    'JOBIEW_PUBLIC_VOTE_TRANSPORT_V243_ENABLED',
+    'JOBIEW_PROOF_HISTORY_BATCH_V242_ENABLED',
 )
 
 
@@ -45,7 +48,12 @@ def preflight(*, scenario=None, kind='work', max_ms=None, max_queries=None):
                    all(h and not h.startswith('.') and
                        not any(c in h for c in ('*', '/', ':')) for h in allowed)
                    and ('https://' + host) in settings.CSRF_TRUSTED_ORIGINS)
+    try:
+        threshold = configured_threshold()
+    except ValueError:
+        threshold = None
     gates = {
+        'valid_sufficiency_threshold': threshold is not None,
         'production_postgresql': (connection.vendor == 'postgresql' and
                                   str(connection.settings_dict.get('NAME')) == 'jobiew'),
         'non_debug': not settings.DEBUG,
@@ -65,6 +73,7 @@ def preflight(*, scenario=None, kind='work', max_ms=None, max_queries=None):
         'mode': 'READ_ONLY',
         'gates': gates,
         'configuration_ready': all(gates.values()),
+        'sufficiency_threshold': threshold,
         'migrations': None,
         'configuration_and_schema_ready': False,
         'candidate_requested': os.environ.get('JOBIEW_PUBLIC_DESIGN_V236_ENABLED', '0') == '1',

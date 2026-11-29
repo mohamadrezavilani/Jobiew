@@ -15,6 +15,7 @@ from django.views.decorators.http import require_safe
 from companies.models import Company
 from companies.public_scorecard_v210 import public_scorecard
 from companies.search_v210 import search_companies
+from companies.sufficiency_ui_v244 import sufficiency_context
 from criteria_v2.registry import axes_for
 from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS
 
@@ -94,6 +95,7 @@ def compare(request):
         'add_url': _url(selected=[*ids, company.pk], kind=kind, family=family, q=q)
     } for company in page if len(ids) < MAX_COMPANIES]
     response = render(request, 'companies/compare_v210.html', {
+        **sufficiency_context(),
         'mode': kind,
         'family': family,
         'family_options': JOB_FAMILIES if kind == 'work' else (),
