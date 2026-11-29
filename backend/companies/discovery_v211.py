@@ -154,36 +154,57 @@ def discovery_context(request):
         order = ('display_name', 'pk') if sort == 'name' else (
             '-experience_count', 'display_name', 'pk')
         qs = qs.order_by(*order)
-        # The unfiltered score-sort case needs all directory rows and an
-        # in-memory ordering. Probe its cap BEFORE any expensive source
-        # recheck; rejecting after it runs wastes work and can exhaust RAM.
-        if (sort in ('ai_score', 'ai_count') and not minimums
-                and not family and coverage == 'all'
-                and qs.order_by().values_list('pk', flat=True)[:MAX_FULL_AI_SORT + 1].count()
-                > MAX_FULL_AI_SORT):
-            raise InvalidDiscoveryFilter('Too many companies to sort by scores')
-        # All scope conditions run against one live released source. Users'
-        # direct votes are not enabled, so they never invent a second match.
-        if coverage == 'none' and not minimums:
-            approved = _public_ai_scores(qs, kind, family)
-            page = Paginator(qs.exclude(pk__in=approved), 24).get_page(request.GET.get('page'))
-            scorecards = {}
+        # Optional read-index is a COMPLETE generation across ALL companies,
+        # with PostgreSQL statement triggers invalidating it on every upstream
+        # rights, review, score, company or publication mutation. Never trust a
+        # partial build or widen visibility when the index is unavailable.
+        from .discovery_index_v229 import (
+            StaleDiscoveryIndex, indexed_discovery_page,
+        )
+        try:
+            indexed = indexed_discovery_page(
+                qs, request, kind=kind, family=family,
+                minimums=minimums, coverage=coverage, sort=sort)
+        except StaleDiscoveryIndex as error:
+            raise InvalidDiscoveryFilter(
+                'Discovery index changed; retry after review') from error
+        if indexed is not None:
+            page, scorecards, generation = indexed
+            context['projection_generation'] = generation
         else:
-            if coverage == 'none' and minimums:
-                accepted = []
-            else:
+            # Existing complete bounded live fallback. Do not return a subset
+            # and call it a full sorted/filtered directory.
+            if (sort in ('ai_score', 'ai_count') and not minimums
+                    and not family and coverage == 'all'
+                    and qs.order_by().values_list(
+                        'pk', flat=True)[:MAX_FULL_AI_SORT + 1].count()
+                    > MAX_FULL_AI_SORT):
+                raise InvalidDiscoveryFilter('Too many companies to sort by scores')
+            if coverage == 'none' and not minimums:
                 approved = _public_ai_scores(qs, kind, family)
-                if family or minimums or coverage != 'all':
-                    accepted = [company for company in qs.filter(pk__in=approved)
-                                if company_matches(approved[company.pk], minimums,
-                                                   coverage=coverage)]
+                page = Paginator(
+                    qs.exclude(pk__in=approved), 24).get_page(request.GET.get('page'))
+                scorecards = {}
+            else:
+                if coverage == 'none' and minimums:
+                    accepted = []
                 else:
-                    accepted = list(qs)
-                if sort in ('ai_score', 'ai_count'):
-                    accepted.sort(key=lambda company: _score_sort(company, approved, sort))
-                scorecards = {company.pk: approved[company.pk] for company in accepted
-                              if company.pk in approved}
-            page = Paginator(accepted, 24).get_page(request.GET.get('page'))
+                    approved = _public_ai_scores(qs, kind, family)
+                    if family or minimums or coverage != 'all':
+                        accepted = [
+                            company for company in qs.filter(pk__in=approved)
+                            if company_matches(
+                                approved[company.pk], minimums, coverage=coverage)
+                        ]
+                    else:
+                        accepted = list(qs)
+                    if sort in ('ai_score', 'ai_count'):
+                        accepted.sort(key=lambda company: _score_sort(company, approved, sort))
+                    scorecards = {
+                        company.pk: approved[company.pk] for company in accepted
+                        if company.pk in approved
+                    }
+                page = Paginator(accepted, 24).get_page(request.GET.get('page'))
         context['page'] = page
     else:
         # Ordinary browsing needs a scorecard for only the *visible page*.
