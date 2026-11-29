@@ -77,4 +77,15 @@ def preview(request):
         })
     context.update({'cards': cards})
     response = render(request, 'companies/home_v210.html', context)
+    generation = context.get('projection_generation')
+    if generation is not None:
+        # A separate rights/hold write may land while building the response.
+        # Recheck *after* rendering, immediately before handing it to Django.
+        from .discovery_index_v229 import (
+            StaleDiscoveryIndex, verify_index_generation,
+        )
+        try:
+            verify_index_generation(generation)
+        except StaleDiscoveryIndex:
+            return HttpResponseBadRequest('Indexed results changed; retry')
     return apply_homepage_headers(response, private=True)
