@@ -129,6 +129,12 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 profile = reverse('company-v210-preview', args=[self.company.pk])
                 self.open_page(page, profile, screenshot_name='profile-desktop')
                 self.assertEqual(page.locator('.profile-axes li').count(), 12)
+                disclosure = page.locator('.profile-axis-detail summary').first
+                disclosure.focus()
+                page.keyboard.press('Enter')
+                self.assertTrue(page.locator('.profile-axis-detail').first.evaluate('(el) => el.open'))
+                self.assertIn('اطلاعاتی برای ارزیابی این بُعد وجود ندارد', page.locator('.profile-axis-detail').first.inner_text())
+                page.keyboard.press('Enter')
                 self.assertEqual(page.locator('.reference-scope').count(), 2)
                 self.assertEqual(page.locator('.reference-scope-panels').count(), 2)
                 self.assertEqual(page.locator('.reference-radar-svg').count(), 0)

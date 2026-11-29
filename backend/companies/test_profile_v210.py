@@ -176,3 +176,34 @@ class CompanyProfileV210Tests(TestCase):
         self.assertEqual(stale.context['interview']['count'], 1)
         self.assertEqual(invalid.status_code, 400)
         self.assertEqual(repeated.status_code, 400)
+
+
+class ProfileRadarGeometryTests(TestCase):
+    def test_partial_adjacent_edges_and_missing_axes(self):
+        from companies.profile_v210 import _radar_geometry
+        from companies.public_scorecard_v210 import blank_source
+        for kind in ('work', 'interview'):
+            axes = blank_source(kind)['axes']
+            for index in (0, 1, 3, 5):
+                axes[index].update(score=7, count=1, sufficiency='partial')
+            vertices, edges = _radar_geometry(axes)
+            self.assertEqual(len(vertices), 6)
+            self.assertEqual([e['index'] for e in edges], [0, 5])
+            self.assertIsNone(vertices[2]['point'])
+            self.assertIsNone(vertices[4]['point'])
+            self.assertEqual(vertices[0]['point']['color'], '#d99a37')
+
+    def test_full_coverage_and_empty_geometry(self):
+        from companies.profile_v210 import _radar_geometry
+        from companies.public_scorecard_v210 import blank_source
+        axes = blank_source('work')['axes']
+        vertices, edges = _radar_geometry(axes)
+        self.assertEqual(len(vertices), 6)
+        self.assertFalse(edges)
+        self.assertTrue(all(v['point'] is None for v in vertices))
+        for a in axes:
+            a.update(score=1, count=6, sufficiency='sufficient')
+        vertices, edges = _radar_geometry(axes)
+        self.assertEqual(len(edges), 6)
+        self.assertEqual(vertices[0]['point']['y'], 74.5)
+        self.assertEqual(vertices[0]['point']['color'], '#168c91')

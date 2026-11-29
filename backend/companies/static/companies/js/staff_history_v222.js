@@ -21,7 +21,7 @@
   function valid(a) {
     return a && typeof a.score === 'number' && Number.isFinite(a.score)
       && a.score >= 1 && a.score <= 10 && Number.isInteger(a.count) && a.count > 0
-      && a.sufficiency === (a.count >= 6 ? 'sufficient' : 'partial');
+      && ['partial', 'sufficient'].includes(a.sufficiency);
   }
   for (const kind of ['work', 'interview']) {
     const svg = document.getElementById('observed-history-' + kind);
