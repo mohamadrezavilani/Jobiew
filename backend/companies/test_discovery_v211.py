@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from companies.discovery_v211 import (
     InvalidDiscoveryFilter, discovery_context, parse_discovery_filters,
+    configured_live_release_scan_cap,
 )
 from companies.models import Company
 from companies.public_scorecard_v210 import approved_ai_source, blank_source
@@ -165,3 +166,26 @@ class DiscoveryV211IntegrationTests(TestCase):
                 'companies.discovery_v211.public_scorecard', side_effect=self.fake):
             response = self.client.get(self.url, {'min_'+self.axis:'8'})
         self.assertEqual(response.context['page'].paginator.count, 0)
+
+    def test_live_release_cap_fails_before_scanning_any_scores(self):
+        """No partial/truncated matches and no 120 expensive reads before failure."""
+        with (self.flags,
+              patch.dict('os.environ', {'JOBIEW_DISCOVERY_MAX_LIVE_RELEASE_SCAN':'1'}),
+              patch('companies.discovery_v211.release_flags_enabled', return_value=True),
+              patch('companies.discovery_v211.public_scorecard') as scorecard):
+            response = self.client.get(self.url, {'min_' + self.axis:'8'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b'Too many released companies', response.content)
+        scorecard.assert_not_called()
+        self.assertNotIn(b'PRIVATE_SOURCE_BODY', response.content)
+
+    def test_live_scan_limit_rejects_invalid_or_unbounded_settings(self):
+        for value in ('', '-1', '0', '2501', '1.5', 'bad'):
+            with self.subTest(value=value), patch.dict('os.environ', {
+                    'JOBIEW_DISCOVERY_MAX_LIVE_RELEASE_SCAN':value}):
+                with self.assertRaises(InvalidDiscoveryFilter):
+                    configured_live_release_scan_cap()
+        with patch.dict('os.environ', {'JOBIEW_DISCOVERY_MAX_LIVE_RELEASE_SCAN':'2500'}):
+            self.assertEqual(configured_live_release_scan_cap(), 2500)
+        with patch.dict('os.environ', {'JOBIEW_DISCOVERY_MAX_LIVE_RELEASE_SCAN':'2'}):
+            self.assertEqual(configured_live_release_scan_cap(), 2)

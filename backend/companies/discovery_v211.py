@@ -4,6 +4,7 @@ The expensive scoring path scans only the latest *published* companies, then
 rechecks every public score live. Never evaluate private checkpoint proposals
 as a shortcut. No user-vote scores exist yet; never simulate them.
 """
+import os
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.paginator import Paginator
@@ -23,7 +24,8 @@ class InvalidDiscoveryFilter(ValueError):
 
 SORTS = frozenset(('most', 'name', 'ai_score', 'ai_count'))
 COVERAGE = frozenset(('all', 'sufficient', 'partial', 'none'))
-MAX_LIVE_RELEASE_SCAN = 2500
+MAX_LIVE_RELEASE_SCAN = 2500  # hard upper bound even with an env override
+DEFAULT_LIVE_RELEASE_SCAN = 120  # conservative for 1 vCPU / 1 GB staging
 MAX_FULL_AI_SORT = 10000
 
 
@@ -79,12 +81,33 @@ def _published_candidates(queryset):
     ).filter(_v211_release_decision='published')
 
 
+def configured_live_release_scan_cap():
+    """Bound expensive live rechecks without silently dropping any company.
+
+    A staging operator may tune the cap after measuring real query time and
+    memory. Invalid settings fail closed rather than accidentally removing a cap.
+    """
+    raw = os.environ.get('JOBIEW_DISCOVERY_MAX_LIVE_RELEASE_SCAN',
+                         str(DEFAULT_LIVE_RELEASE_SCAN))
+    if not raw.isdecimal():
+        raise InvalidDiscoveryFilter('Invalid live discovery scan limit')
+    value = int(raw)
+    if not 1 <= value <= MAX_LIVE_RELEASE_SCAN:
+        raise InvalidDiscoveryFilter('Discovery scan limit outside supported range')
+    return value
+
+
 def _public_ai_scores(queryset, kind, family):
-    """Recompute every candidate's current published score, with an explicit cap."""
+    """Preflight release count *before* any expensive per-company score recheck."""
+    released = _published_candidates(queryset)
+    cap = configured_live_release_scan_cap()
+    # A single bounded DB probe is much cheaper than discovering the 121st
+    # released company after already recomputing 120 evidence-heavy scorecards.
+    # Re-sort by PK for the probe; do not modify actual discovery ordering.
+    if released.order_by('pk').values_list('pk', flat=True)[cap:cap + 1].exists():
+        raise InvalidDiscoveryFilter('Too many released companies; narrow the query')
     approved = {}
-    for index, company in enumerate(_published_candidates(queryset).iterator(chunk_size=100)):
-        if index >= MAX_LIVE_RELEASE_SCAN:
-            raise InvalidDiscoveryFilter('Too many released companies; narrow the query')
+    for company in released.iterator(chunk_size=50):
         result = public_scorecard(company, kind, family=family)
         if result['sources']['ai']['available']:
             approved[company.pk] = result
