@@ -72,8 +72,13 @@ def directory_queryset(*, q='', mode='work', verified=False, has_records=False):
     return queryset
 
 
-def homepage_context(request):
-    """Public-listable Company metadata only; no score or private review query."""
+def homepage_context(request, *, paginate=True):
+    """Public-listable metadata only; optionally defer the initial page query.
+
+    Advanced filters compute a separate, full-result page after checking
+    released scores. Counting the base directory first adds an unnecessary
+    expensive DISTINCT/COUNT for every such request.
+    """
     q = (request.GET.get('q') or '').strip()[:100]
     mode = request.GET.get('mode', 'work')
     mode = mode if mode in ('work', 'interview') else 'work'
@@ -86,7 +91,8 @@ def homepage_context(request):
         queryset = queryset.order_by('-experience_count', 'display_name', 'pk')
     else:
         queryset = queryset.order_by('display_name', 'pk')
-    page = Paginator(queryset, 24).get_page(request.GET.get('page'))
+    page = (Paginator(queryset, 24).get_page(request.GET.get('page'))
+            if paginate else None)
     return {
         'page': page, 'q': q, 'mode': mode, 'sort': sort,
         'verified': verified, 'has_records': has_records,

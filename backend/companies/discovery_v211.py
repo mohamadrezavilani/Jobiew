@@ -136,12 +136,16 @@ def _score_sort(company, scores, sort):
 
 def discovery_context(request):
     """Never filter only the first 24 cards: compute matches before pagination."""
-    context = homepage_context(request)
-    kind = context['mode']
+    requested_kind = request.GET.get('mode', 'work')
+    kind = requested_kind if requested_kind in ('work', 'interview') else 'work'
     criteria = parse_discovery_filters(request.GET, kind)
     sort, coverage = criteria['sort'], criteria['coverage']
     family, minimums = criteria['family'], criteria['minimums']
     advanced = bool(minimums or family or coverage != 'all' or sort in ('ai_score', 'ai_count'))
+    # Ordinary browsing gets a page. Advanced filters must instead compute a
+    # full, released, rights-checked result BEFORE pagination; skip the base
+    # directory COUNT and page read that would be thrown away.
+    context = homepage_context(request, paginate=not advanced)
     scorecards = {}
     if advanced:
         qs = directory_queryset(q=context['q'], mode=kind,
@@ -150,6 +154,14 @@ def discovery_context(request):
         order = ('display_name', 'pk') if sort == 'name' else (
             '-experience_count', 'display_name', 'pk')
         qs = qs.order_by(*order)
+        # The unfiltered score-sort case needs all directory rows and an
+        # in-memory ordering. Probe its cap BEFORE any expensive source
+        # recheck; rejecting after it runs wastes work and can exhaust RAM.
+        if (sort in ('ai_score', 'ai_count') and not minimums
+                and not family and coverage == 'all'
+                and qs.order_by().values_list('pk', flat=True)[:MAX_FULL_AI_SORT + 1].count()
+                > MAX_FULL_AI_SORT):
+            raise InvalidDiscoveryFilter('Too many companies to sort by scores')
         # All scope conditions run against one live released source. Users'
         # direct votes are not enabled, so they never invent a second match.
         if coverage == 'none' and not minimums:
@@ -166,8 +178,6 @@ def discovery_context(request):
                                 if company_matches(approved[company.pk], minimums,
                                                    coverage=coverage)]
                 else:
-                    if qs.count() > MAX_FULL_AI_SORT:
-                        raise InvalidDiscoveryFilter('Too many companies to sort by scores')
                     accepted = list(qs)
                 if sort in ('ai_score', 'ai_count'):
                     accepted.sort(key=lambda company: _score_sort(company, approved, sort))
