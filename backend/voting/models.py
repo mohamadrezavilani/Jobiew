@@ -69,3 +69,24 @@ class VoteRevision(models.Model):
 class ActiveVote(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,primary_key=True)
     revision = models.OneToOneField(VoteRevision,on_delete=models.PROTECT)
+
+    def clean(self):
+        """The active pointer must belong to the same user, not another account.
+
+        Even superusers/programmatic callers must never attach a verified
+        account's active pointer to another person's revision.
+        """
+        super().clean()
+        from django.core.exceptions import ValidationError
+
+        if not self.user_id or not self.revision_id:
+            return
+        if not VoteRevision.objects.filter(
+                pk=self.revision_id, user_id=self.user_id).exists():
+            raise ValidationError({
+                'revision': 'An active vote must point to a revision from the same user.'
+            })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
