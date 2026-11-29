@@ -54,6 +54,9 @@ def preview(request, pk):
     work = _scope(company, 'work', work_qs.count(), family=family)
     interview = _scope(company, 'interview', qs.filter(source_kind='interview').count())
     observed_history = staff_observed_history(company, family=family)
+    # Keep source-specific history inside its matching work/interview panel.
+    work['history'] = observed_history['work']
+    interview['history'] = observed_history['interview']
     # Existing public-map verification gates, not free-form source addresses.
     verified_location = verified_company_locations().filter(company=company).first()
     response = render(request, 'companies/profile_v210.html', {

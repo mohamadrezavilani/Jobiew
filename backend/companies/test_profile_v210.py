@@ -76,6 +76,14 @@ class CompanyProfileV210Tests(TestCase):
                        'PRIVATE_V210_work_SCORE', 'PRIVATE_V210_interview_SCORE',
                        'نواپرداز', 'demo_nova', 'companyScenarioMocks'):
             self.assertNotContains(response, marker)
+        # The two reference-style panels must stay independent and never
+        # draw polygons, trend charts or numeric zero when no score is released.
+        self.assertEqual(response.content.decode().count('class="profile-panel reference-scope"'), 2)
+        self.assertEqual(response.content.decode().count('class="profile-axes"'), 2)
+        self.assertEqual(response.content.decode().count('class="reference-trend-empty"'), 2)
+        self.assertNotContains(response, 'class="reference-radar-svg"')
+        self.assertNotContains(response, '<polygon points="0,0')
+        self.assertContains(response, 'امتیاز مستقیم کاربران پس از احراز هویت واقعی')
         self.assertEqual(response.context['work']['average'], None)
         self.assertEqual(response.context['interview']['average'], None)
         self.assertNotContains(response, 'company-location-dialog')
