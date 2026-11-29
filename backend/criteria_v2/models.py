@@ -334,7 +334,8 @@ class CriteriaPublicScoreSnapshot(models.Model):
         errors = {}
         if self.pk is not None:
             errors['data'] = 'Public snapshots are append-only; create a new record.'
-        if self.schema_version != 'public_six_snapshot_v1':
+        from .proof_history_v240 import SCHEMA_V2, proof_payload_valid, proof_fingerprint
+        if self.schema_version not in ('public_six_snapshot_v1', SCHEMA_V2):
             errors['schema_version'] = 'Unknown snapshot schema.'
         if self.source != 'ai':
             errors['source'] = 'Only released AI summaries can be snapshotted yet.'
@@ -343,7 +344,8 @@ class CriteriaPublicScoreSnapshot(models.Model):
         if self.release_event_id and (self.release_event.company_id != self.company_id
                                       or self.release_event.decision != 'published'):
             errors['release_event'] = 'Snapshot requires a matching published release.'
-        if self.source_kind not in ('work', 'interview') or not snapshot_payload_is_valid(
+        validator = proof_payload_valid if self.schema_version == SCHEMA_V2 else snapshot_payload_is_valid
+        if self.source_kind not in ('work', 'interview') or not validator(
                 self.data, self.source_kind):
             errors['data'] = 'Snapshot must contain exactly six safe, numeric public axes.'
         if not re.fullmatch(r'[0-9a-f]{64}', self.fingerprint or ''):
@@ -351,7 +353,8 @@ class CriteriaPublicScoreSnapshot(models.Model):
         elif (self.release_event_id and self.source_kind in ('work', 'interview')
               and isinstance(self.data, dict)):
             from .public_snapshot_v212 import snapshot_fingerprint
-            if self.fingerprint != snapshot_fingerprint(
+            fingerprint = proof_fingerprint if self.schema_version == SCHEMA_V2 else snapshot_fingerprint
+            if self.fingerprint != fingerprint(
                     self.release_event_id, self.source_kind, self.family, self.data):
                 errors['fingerprint'] = 'Digest must match this released scope exactly.'
         if errors:
