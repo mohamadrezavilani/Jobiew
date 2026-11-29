@@ -92,12 +92,13 @@
       <div class="source-cell" aria-label="امتیاز مستقیم کاربران"><span class="source-empty">هنوز در دسترس نیست</span><small class="axis-data-count">احراز هویت و رأی مستقیم در دست توسعه</small></div>
       <div class="source-cell" aria-label="امتیاز منتشرشدهٔ تحلیل متن‌ها">
       {% if item.ai.available %}
-        <strong>{{ item.average }} از ۱۰</strong><small> · {{ item.ai.scored_axes }} محور دارای داده</small>
+        <strong>{{ item.average }} از ۱۰</strong><small> · {{ item.ai.scored_axes }} محور دارای داده</small><small class="axis-data-count">{{ item.ai.coverage_count }} متن دارای امتیاز منتشرشده در این محدوده</small>
         <svg class="small-hex" width="96" height="96" viewBox="0 0 160 160" role="img" aria-label="نمای مختصر شش محور منتشرشده؛ نقطهٔ گمشده به معنی بدون داده">
          <polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#c7d7df" stroke-width="2"/>
          {% if item.polygon %}<polygon points="{{ item.polygon }}" fill="#21a6a044" stroke="#047e83" stroke-width="3"/>{% endif %}
          {% for p in item.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="{% if p.sufficiency == 'sufficient' %}#21a6a0{% else %}#d99a37{% endif %}"><title>{{ p.label }}: {{ p.score }} از ۱۰</title></circle>{% endfor %}
         </svg>
+        <details class="card-axis-details"><summary>جزئیات شش معیار</summary><ul>{% for axis in item.ai.axes %}<li><strong>{{ axis.label }}</strong><span>{% if axis.score != None %}{{ axis.score }} از ۱۰ · {{ axis.count }} متن · {% if axis.sufficiency == 'sufficient' %}اطلاعات کافی{% else %}اطلاعات ناقص{% endif %}{% else %}بدون داده{% endif %}</span></li>{% endfor %}</ul></details>
         <small class="axis-data-count">{% if item.ai.all_sufficient %}اطلاعات کافی در تمام شش بُعد{% elif item.ai.full_coverage %}پوشش شش بُعد؛ بعضی با اطلاعات محدود{% else %}پوشش بعضی بُعدها؛ بدون جعل دادهٔ مفقود{% endif %}</small>
       {% else %}<span class="source-empty">امتیاز قابل انتشار ندارد</span><small class="axis-data-count">صفر، نمرهٔ نبود اطلاعات نیست</small>{% endif %}
       </div>
@@ -118,14 +119,14 @@
   <ol class="home-start-grid">
    <li><span class="home-step" aria-hidden="true">۱</span><h3>شرکت‌ها را پیدا کن</h3><p>نام شرکت را جست‌وجو کن یا شرکت‌های روی نقشه را ببین. انتخاب یک شرکت، ردیف آن را در لیست و پین آن را روی نقشه مشخص می‌کند.</p></li>
    <li><span class="home-step" aria-hidden="true">۲</span><h3>معیارهای مهمت را مشخص کن</h3><p>بین شرایط کاری و شرایط مصاحبه انتخاب کن. در نسخهٔ فعلی، شرکت را بر اساس نوع تجربه و وضعیت بررسی پیدا کن؛ حداقل امتیاز هر بُعد، پوشش داده و حوزهٔ شغلی را در فیلترها تنظیم کن.</p></li>
-   <li><span class="home-step" aria-hidden="true">۳</span><h3>دو منبع را کنار هم بخوان</h3><p>در نسخهٔ نهایی نمودار کاربران و تحلیل متن‌ها جدا نمایش داده خواهند شد؛ اکنون فقط امتیازهای منتشرشدهٔ تحلیل متن‌ها قابل نمایش‌اند. برای دیدن جزئیات هر بُعد، نشانگر را روی نمودار ببر یا آن را انتخاب کن.</p></li>
+   <li><span class="home-step" aria-hidden="true">۳</span><h3>دو منبع را کنار هم بخوان</h3><p>در نسخهٔ نهایی نمودار کاربران و تحلیل متن‌ها جدا نمایش داده خواهند شد؛ اکنون فقط امتیازهای منتشرشدهٔ تحلیل متن‌ها قابل نمایش‌اند. برای دیدن جزئیات هر بُعد، «جزئیات شش معیار» را باز کن.</p></li>
   </ol>
  </section>
  <section class="home-info home-reading" aria-labelledby="home-reading-title">
   <div class="home-section-heading"><h2 id="home-reading-title">قبل از مقایسه، امتیازها را بشناس</h2><p>میانگین یک شروع است؛ شکل نمودار و مقدار داده، تصویر کامل‌تری می‌دهند.</p></div>
   <div class="home-reading-grid">
    <article class="home-reading-card"><span class="home-card-tag">دو منبع مستقل</span><h3>امتیاز کاربران و تحلیل متن‌ها چه فرقی دارند؟</h3><p>امتیاز کاربران نمره‌ای است که افراد مستقیم داده‌اند؛ تحلیل متن‌ها برآورد هوش مصنوعی از نوشته‌های آن‌هاست و ممکن است با نمرهٔ مستقیم متفاوت باشد. تعداد دادهٔ این دو منبع ممکن است هم‌پوشانی داشته باشد؛ آن‌ها را با هم جمع نمی‌کنیم و امتیاز ترکیبی نمی‌سازیم.</p></article>
-   <article class="home-reading-card"><span class="home-card-tag">راهنمای نمودار</span><h3>هر شش‌ضلعی چه چیزی نشان می‌دهد؟</h3><p>هر محور یک بُعد از تجربه است و نمره‌ها از ۱ تا ۱۰ هستند؛ هرچه نقطه از مرکز دورتر باشد، ارزیابی آن بُعد مثبت‌تر است. عدد وسط، میانگین همان منبع است. دو شرکت با میانگین مشابه ممکن است در بُعدهای مختلف نقاط قوت و ضعف متفاوتی داشته باشند.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">راهنمای نمودار</span><h3>هر شش‌ضلعی چه چیزی نشان می‌دهد؟</h3><p>هر محور یک بُعد از تجربه است و نمره‌ها از ۱ تا ۱۰ هستند؛ هرچه نقطه از مرکز دورتر باشد، ارزیابی آن بُعد مثبت‌تر است. عدد میانگین فقط از معیارهای دارای امتیاز همان منبع محاسبه می‌شود. دو شرکت با میانگین مشابه ممکن است در بُعدهای مختلف نقاط قوت و ضعف متفاوتی داشته باشند.</p></article>
    <article class="home-reading-card"><span class="home-card-tag">پوشش داده</span><h3>اطلاعات کافی با امتیاز بالا فرق دارد</h3><p>برای هر بُعد، ۱ تا ۵ دادهٔ مرتبط یعنی اطلاعات محدود و با رنگ کهربایی نمایش داده می‌شود؛ از ۶ داده به بالا، وضعیت کافی است. بُعد بدون داده خالی می‌ماند و نمرهٔ صفر نمی‌گیرد. این آستانه یک قاعدهٔ اولیه است و تضمین اعتبار آماری یا نمایندگی همهٔ افراد نیست.</p></article>
    <article class="home-reading-card"><span class="home-card-tag">زمینهٔ تجربه</span><h3>کار، مصاحبه و حوزهٔ شغلی را جدا ببین</h3><p>تجربهٔ کار و تجربهٔ مصاحبه دو ارزیابی مستقل‌اند. شرایط تیم‌ها و حوزه‌های شغلی یک شرکت هم می‌تواند متفاوت باشد. فیلتر حوزهٔ شغلی فقط تجربه‌هایی را محاسبه می‌کند که دسته‌بندی انسانی معتبر دارند؛ نبود داده به معنی وضعیت نامناسب آن تیم نیست.</p></article>
   </div>

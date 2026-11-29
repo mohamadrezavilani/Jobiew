@@ -346,3 +346,43 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 pin.focus()
                 page.keyboard.press('Enter')
                 self.assertEqual(action.get_attribute('aria-pressed'), 'true')
+
+
+    def test_anonymous_public_design_candidate_desktop_and_mobile(self):
+        from unittest.mock import patch
+        flags = {**self.flags, 'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
+                 'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1',
+                 'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0',
+                 'JOBIEW_DISCOVERY_INDEX_V229_ENABLED':'0'}
+        with patch.dict('os.environ', flags), patch(
+                'companies.profile_v210.staff_observed_history',
+                side_effect=AssertionError('Public must never query staff history')):
+            for width in (1280, 390):
+                with self.subTest(width=width), self.browser_page(width, 844) as page:
+                    page.context.clear_cookies()
+                    errors = []
+                    page.on('pageerror', lambda error: errors.append(str(error)))
+                    self.open_page(page, reverse('company-index'),
+                                   screenshot_name=f'public-home-{width}')
+                    page.locator('#search').fill(self.company.display_name)
+                    page.locator('#search').press('Enter')
+                    self.assertEqual(page.locator('#list article.company').count(), 1)
+                    self.assertIn('q=', page.url)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 3)
+                    profile = reverse('company-detail', args=[self.company.pk])
+                    page.locator('.company-name-link').click()
+                    self.assertTrue(page.url.endswith(profile))
+                    self.assertEqual(page.locator('.profile-axes li').count(), 12)
+                    self.assertEqual(page.locator('#staff-history-json-v222').count(), 0)
+                    self.assertEqual(page.locator('a[href^="/internal/"]').count(), 0)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 3)
+                    page.screenshot(path=str(Path(os.environ.get(
+                        'JOBIEW_BROWSER_SCREENSHOT_DIR', '/tmp/jobiew-v224-browser-ci')) /
+                        f'public-profile-{width}.png'), full_page=True, animations='disabled')
+                    page.locator('#profile-job-family').select_option('tech_product_data')
+                    page.locator('.profile-job-family button').click()
+                    self.assertIn('family=tech_product_data', page.url)
+                    page.locator('a[href^="/compare/"]').first.click()
+                    self.assertIn('family=tech_product_data', page.url)
+                    self.assertEqual(page.locator('.matrix-wrap tbody tr').count(), 6)
+                    self.assertEqual(errors, [], '\n'.join(errors))
