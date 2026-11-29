@@ -13,7 +13,7 @@
 <script defer src="{% static 'companies/js/home_filter_v211.js' %}"></script>
 <script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
 </head>
-<body class="home-v210" data-geojson-url="{% url 'verified-company-locations' %}" data-map-url="{% url 'company-map' %}">
+<body class="home-v210" data-evaluation="{{ mode }}" data-geojson-url="{% url 'verified-company-locations' %}" data-map-url="{% url 'company-map' %}">
 <a class="wi-skip" href="#main-content">رفتن به محتوای صفحه</a>
 <header class="top">
  <div class="brand"><a href="{% url 'company-index' %}"><img class="brand-logo" src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="142" height="45"></a></div>
@@ -69,7 +69,7 @@
   </div>
   <div class="discovery-results-bar">
    <div class="map-results-heading"><div class="map-results-title"><h2>شرکت‌ها روی نقشه</h2></div>
-    <div class="active-filters">{% if verified %}<span>هویت و زمینهٔ فعالیت تأییدشده</span>{% endif %}{% if has_records %}<span>دارای تجربهٔ قابل فهرست</span>{% endif %}{% if job_family %}{% for family in families %}{% if family.0 == job_family %}<span>حوزهٔ شغلی: {{ family.1 }}</span>{% endif %}{% endfor %}{% endif %}{% if coverage != 'all' %}<span>پوشش: {% if coverage == 'sufficient' %}تمام شش بُعد کافی{% elif coverage == 'partial' %}پوشش محدود{% else %}بدون امتیاز منتشرشده{% endif %}</span>{% endif %}{% for axis in filter_axes %}{% if axis.minimum != None %}<span>{{ axis.label }}: حداقل {{ axis.minimum }}</span>{% endif %}{% endfor %}</div>
+    <div class="active-filters">{% for filter in active_filters %}<a class="active-filter-chip" href="?{{ filter.query }}" aria-label="حذف فیلتر: {{ filter.label }}">{{ filter.label }} <span aria-hidden="true">×</span></a>{% endfor %}{% if active_filters %}<a class="clear-filter-link" href="?{{ clear_filters_query }}">حذف همهٔ فیلترها</a>{% endif %}</div>
    </div>
    <div class="listtitles"><span>شرکت</span><span>امتیاز مستقیم کاربران</span><span>تحلیل متن‌های منتشرشده</span></div>
   </div>
@@ -77,17 +77,18 @@
    <div class="map"><div id="home-map" role="application" aria-label="نقشهٔ مکان‌های تأییدشدهٔ شرکت‌های همین فهرست" hidden></div>
     <div id="map-fallback" role="status"><div><strong id="map-fallback-title">در حال بررسی موقعیت‌های تأییدشده…</strong><p id="map-fallback-text">هیچ مکان یا پین فرضی نمایش داده نمی‌شود.</p>
     <a href="{% url 'company-map' %}">نقشهٔ مستقل جابیو</a></div></div>
-    <div id="mapcount" class="map-count-card">{{ company_count }} شرکت در نتایج · مکان‌ها تنها پس از تأیید</div>
+    <div id="mapcount" class="map-count-card">{{ company_count }} شرکت در نتایج · نقشهٔ همین صفحه</div>
    </div>
   </section>
   <section class="companies-panel" aria-label="فهرست نتایج">
     <div class="list" id="list">
      {% for item in cards %}
      <article class="company" data-company-id="{{ item.company.pk }}">
-      <a class="company-name-link" href="{% url 'company-detail' item.company.pk %}">
+      <a class="company-name-link" href="{% if profile_preview_enabled %}{% url 'company-v210-preview' item.company.pk %}{% if job_family %}?family={{ job_family|urlencode }}{% endif %}{% else %}{% url 'company-detail' item.company.pk %}{% endif %}">
        <span class="logo" aria-hidden="true">{{ item.company.display_name|slice:':1' }}</span>
        <span><span class="cname">{{ item.company.display_name }}</span><small class="axis-data-count">{{ item.company.experience_count }} تجربهٔ {% if mode == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست در کل شرکت</small></span>
       </a>
+      <button class="company-map-select" type="button" aria-pressed="false" hidden>نمایش روی نقشه</button>
       <div class="source-cell" aria-label="امتیاز مستقیم کاربران"><span class="source-empty">هنوز در دسترس نیست</span><small class="axis-data-count">احراز هویت و رأی مستقیم در دست توسعه</small></div>
       <div class="source-cell" aria-label="امتیاز منتشرشدهٔ تحلیل متن‌ها">
       {% if item.ai.available %}
@@ -184,7 +185,7 @@
      {% endfor %}
      </div>
     </fieldset>
-    <div class="dfoot"><a class="reset" href="{% url 'home-v210-preview' %}">حذف فیلترها</a><button class="apply" type="submit">اعمال فیلترها</button></div>
+    <div class="dfoot"><a class="reset" href="?{{ clear_filters_query }}">حذف فیلترها</a><button class="apply" type="submit">اعمال فیلترها</button></div>
   </form>
 </aside>
 </body></html>

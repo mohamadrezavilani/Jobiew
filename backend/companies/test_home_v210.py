@@ -114,3 +114,35 @@ class HomepageV210PreviewTests(TestCase):
         js = Path(finders.find('companies/js/home_v210.js')).read_text(encoding='utf8')
         self.assertIn('body.dataset.geojsonUrl', js)
         self.assertIn('maplibre', js.lower())
+
+    def test_remove_one_filter_preserves_other_normalized_conditions(self):
+        from urllib.parse import parse_qs
+        from criteria_v2.registry import axes_for
+        axis = 'min_' + axes_for('work')[0].key
+        self.client.force_login(self.staff)
+        with patch.dict('os.environ', {
+            'JOBIEW_HOME_V210_PREVIEW_ENABLED': '1',
+            'JOBIEW_HOMEPAGE_PREVIEW_ENABLED': '1',
+            'JOBIEW_DUAL6_PUBLICATION_ENABLED': '0',
+            'JOBIEW_COMPANY_V210_PREVIEW_ENABLED': '1',
+        }):
+            response = self.client.get(reverse('home-v210-preview'), {
+                'mode': 'work', 'sort': 'name', 'q': 'شرکت',
+                'has_records': '1', 'verified': '1', axis: '8',
+                'coverage': 'partial', 'page': '4', 'unexpected': 'private',
+            })
+            self.assertEqual(response.status_code, 200)
+            chips = response.context['active_filters']
+            self.assertEqual(response.context['filter_active_count'], 4)
+            removal = [parse_qs(chip['query']) for chip in chips]
+            self.assertEqual(sum(axis not in q for q in removal), 1)
+            for q in removal:
+                self.assertEqual(q['mode'], ['work'])
+                self.assertEqual(q['sort'], ['name'])
+                self.assertEqual(q['q'], ['شرکت'])
+                self.assertNotIn('page', q)
+                self.assertNotIn('unexpected', q)
+            self.assertEqual(parse_qs(response.context['clear_filters_query']),
+                             {'mode':['work'], 'sort':['name'], 'q':['شرکت']})
+            unfiltered = self.client.get(reverse('home-v210-preview'))
+            self.assertContains(unfiltered, reverse('company-v210-preview', args=[self.company.pk]))

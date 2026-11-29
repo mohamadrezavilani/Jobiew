@@ -125,8 +125,13 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 self.assertIn('min_', page.url)
                 self.assertEqual(page.locator('#list article.company').count(), 0)
                 self.assertIn('شرکتی با این جست', page.locator('#list').inner_text())
+                page.locator('.active-filter-chip').click()
+                self.assertEqual(page.locator('#list article.company').count(), 1)
+                self.assertNotIn('min_', page.url)
+                self.assertEqual(page.locator('.company-map-select:visible').count(), 0)
 
                 profile = reverse('company-v210-preview', args=[self.company.pk])
+                self.assertTrue(page.locator('.company-name-link').get_attribute('href').startswith(profile))
                 self.open_page(page, profile, screenshot_name='profile-desktop')
                 self.assertEqual(page.locator('.profile-axes li').count(), 12)
                 disclosure = page.locator('.profile-axis-detail summary').first
@@ -247,3 +252,22 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 self.assertEqual(page.locator('.history-axis-table li').count(), 6)
                 self.assertLessEqual(
                     page.evaluate('document.documentElement.scrollWidth'), 393)
+
+
+    def test_educational_pages_mobile_and_practice(self):
+        with self.browser_page(390, 844) as page:
+            failures = []
+            page.on('pageerror', lambda err: failures.append(str(err)))
+            self.open_page(page, reverse('evaluation-guide'), screenshot_name='guide-mobile')
+            for count, phrase in ((0, 'بدون داده'), (3, 'اطلاعات ناقص'), (8, 'اطلاعات کافی')):
+                selector = f'[data-count="{count}"]'
+                page.locator(selector).click()
+                self.assertEqual(page.locator(selector).get_attribute('aria-pressed'), 'true')
+                self.assertIn(phrase, page.locator('#practice-result').inner_text())
+                self.assertEqual(page.locator('[data-count][aria-pressed="true"]').count(), 1)
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 393)
+            self.open_page(page, reverse('how-it-works'), screenshot_name='method-mobile')
+            self.assertEqual(page.locator('#analysis').count(), 1)
+            self.assertEqual(page.locator('#coverage').count(), 1)
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 393)
+            self.assertEqual(failures, [], '\n'.join(failures))

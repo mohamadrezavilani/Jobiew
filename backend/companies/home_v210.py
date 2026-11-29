@@ -75,7 +75,8 @@ def preview(request):
             'polygon': polygon,
             'points': points,
         })
-    context.update({'cards': cards})
+    context.update({'cards': cards,
+                    'profile_preview_enabled': os.environ.get('JOBIEW_COMPANY_V210_PREVIEW_ENABLED', '0') == '1'})
     response = render(request, 'companies/home_v210.html', context)
     generation = context.get('projection_generation')
     if generation is not None:
