@@ -1,74 +1,97 @@
-/* Private staff-only history visualization. Data comes from Django's safe JSON script.
- * Never fetch a public endpoint, synthesize older points or persist client data.
+/* Private staff-only history: independently plotted, release-gated snapshot axes.
+ * No fetch, persistence, synthetic points or interpolation across missing scores.
  */
 (() => {
   'use strict';
   const source = document.getElementById('staff-history-json-v222');
   if (!source) return;
   let history;
-  try { history = JSON.parse(source.textContent); }
-  catch (_) { return; }
+  try { history = JSON.parse(source.textContent); } catch (_) { return; }
   const ns = 'http://www.w3.org/2000/svg';
-  function element(parent, tag, attrs, content) {
+  const colors = ['#087b83','#07577d','#894ba1','#b45a23','#397a40','#b6416d'];
+  const number = n => n.toLocaleString('fa-IR', {maximumFractionDigits: 2});
+  const date = t => new Date(t).toLocaleString('fa-IR');
+  function el(parent, tag, attrs, content) {
     const node = document.createElementNS(ns, tag);
-    for (const [key, value] of Object.entries(attrs || {})) {
-      node.setAttribute(key, String(value));
-    }
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
     if (content !== undefined) node.textContent = content;
     parent.appendChild(node);
     return node;
   }
+  function valid(a) {
+    return a && typeof a.score === 'number' && Number.isFinite(a.score)
+      && a.score >= 1 && a.score <= 10 && Number.isInteger(a.count) && a.count > 0
+      && a.sufficiency === (a.count >= 6 ? 'sufficient' : 'partial');
+  }
   for (const kind of ['work', 'interview']) {
     const svg = document.getElementById('observed-history-' + kind);
-    const rows = history[kind]?.points;
-    if (!svg || !Array.isArray(rows) || rows.length === 0) continue;
-    const observed = rows.map(row => ({
-      instant: Date.parse(row.captured_at),
-      score: Number(row.average),
-      count: Number(row.coverage_count),
-      date: row.captured_at,
-    })).filter(row => Number.isFinite(row.instant)
-      && Number.isFinite(row.score) && row.score >= 1 && row.score <= 10
-      && Number.isInteger(row.count) && row.count > 0);
-    if (!observed.length) continue;
-    const times = observed.map(row => row.instant);
-    const first = Math.min(...times);
-    const last = Math.max(...times);
-    const x = t => first === last ? 325 : 46 + 568 * (t - first) / (last - first);
-    const y = score => 151 - 122 * (score - 1) / 9;
-    for (const value of [1, 5, 10]) {
-      element(svg, 'line', {
-        x1:46, y1:y(value), x2:614, y2:y(value), stroke:'#dae5eb',
-        'stroke-width':'1',
-      });
-      element(svg, 'text', {x:28,y:y(value)+4,'text-anchor':'middle',
-        fill:'#586d82','font-size':12},String(value));
+    const controls = document.getElementById('history-controls-' + kind);
+    const detail = document.getElementById('history-detail-' + kind);
+    const scope = history[kind];
+    if (!svg || !controls || !detail || !Array.isArray(scope?.points)
+        || !Array.isArray(scope.axis_labels) || scope.axis_labels.length !== 6) continue;
+    const rows = scope.points.map(row => ({time: Date.parse(row.captured_at), axes: row.axes}))
+      .filter(row => Number.isFinite(row.time) && Array.isArray(row.axes) && row.axes.length === 6)
+      .sort((a,b) => a.time-b.time);
+    if (!rows.length) continue;
+    const first = rows[0].time, last = rows[rows.length-1].time;
+    const x = t => first === last ? 330 : 46 + 568 * (t-first)/(last-first);
+    const y = s => 151 - 122*(s-1)/9;
+    const checked = [];
+    for (let i=0; i<6; i++) {
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox'; box.checked = true;
+      box.dataset.historyAxis = String(i);
+      const swatch = document.createElement('span');
+      swatch.className = 'history-axis-swatch';
+      swatch.style.backgroundColor = colors[i]; swatch.setAttribute('aria-hidden','true');
+      label.append(box, swatch, document.createTextNode(scope.axis_labels[i]));
+      controls.appendChild(label); checked.push(box);
+      box.addEventListener('change', render);
     }
-    if (observed.length > 1) {
-      element(svg, 'polyline', {
-        points: observed.map(row => x(row.instant).toFixed(2) + ',' +
-          y(row.score).toFixed(2)).join(' '),
-        fill:'none',stroke:'#168a91','stroke-width':2.8,
-        'stroke-linecap':'round','stroke-linejoin':'round',
-      });
+    function render() {
+      svg.replaceChildren();
+      detail.textContent = 'برای دیدن جزئیات، نقطه‌ای را انتخاب کنید.';
+      for (const value of [1,5,10]) {
+        el(svg,'line',{x1:46,y1:y(value),x2:614,y2:y(value),stroke:'#dae5eb','stroke-width':1});
+        el(svg,'text',{x:28,y:y(value)+4,'text-anchor':'middle',fill:'#586d82','font-size':12},number(value));
+      }
+      let count = 0;
+      for (let i=0; i<6; i++) {
+        if (!checked[i].checked) continue;
+        let segment = [];
+        function flush() {
+          if (segment.length > 1) el(svg,'polyline',{points:segment.join(' '),fill:'none',
+            stroke:colors[i],'stroke-width':2.5,'stroke-linejoin':'round','data-history-axis':i});
+          segment = [];
+        }
+        for (const row of rows) {
+          const a = row.axes[i];
+          if (!valid(a)) { flush(); continue; }
+          segment.push(x(row.time)+','+y(a.score));
+        }
+        flush();
+        for (const row of rows) {
+          const a = row.axes[i];
+          if (!valid(a)) continue;
+          count++;
+          const message = scope.axis_labels[i]+' · '+date(row.time)+' · '+number(a.score)
+            +' از ۱۰ · '+number(a.count)+' متن · '+(a.sufficiency==='partial'?'اطلاعات ناقص':'اطلاعات کافی');
+          const p = el(svg,'circle',{cx:x(row.time),cy:y(a.score),r:4.8,fill:colors[i],
+            stroke:a.sufficiency==='partial'?'#d99a37':'#fff','stroke-width':2,
+            tabindex:0,role:'button','aria-label':message,'data-history-axis':i});
+          el(p,'title',{},message);
+          const show = () => {detail.textContent=message;};
+          p.addEventListener('click',show);
+          p.addEventListener('focus',show);
+          p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}});
+        }
+      }
+      if (first===last) el(svg,'text',{x:330,y:178,'text-anchor':'middle',fill:'#586d82','font-size':11},new Date(first).toLocaleDateString('fa-IR'));
+      else for (const [t,pos,anchor] of [[first,46,'start'],[last,614,'end']]) el(svg,'text',{x:pos,y:178,'text-anchor':anchor,fill:'#586d82','font-size':11},new Date(t).toLocaleDateString('fa-IR'));
+      if (!count) detail.textContent='برای معیارهای انتخاب‌شده نقطهٔ دارای داده وجود ندارد.';
     }
-    for (const row of observed) {
-      const point = element(svg,'circle',{
-        cx:x(row.instant).toFixed(2),cy:y(row.score).toFixed(2),r:4.7,
-        fill:'#07577d',stroke:'#fff','stroke-width':1.2,
-      });
-      element(point,'title',{},'زمان ثبت: '+row.date+
-        ' · میانگین محورهای دارای امتیاز: '+row.score+
-        ' از ۱۰ · تعداد متن دارای امتیاز: '+row.count);
-    }
-    if (last !== first) {
-      element(svg,'text',{x:46,y:178,'text-anchor':'start',fill:'#5b7084',
-        'font-size':11},new Date(first).toLocaleDateString('fa-IR'));
-      element(svg,'text',{x:614,y:178,'text-anchor':'end',fill:'#5b7084',
-        'font-size':11},new Date(last).toLocaleDateString('fa-IR'));
-    } else {
-      element(svg,'text',{x:325,y:178,'text-anchor':'middle',fill:'#5b7084',
-        'font-size':11},new Date(first).toLocaleDateString('fa-IR'));
-    }
+    render();
   }
 })();

@@ -3156,3 +3156,12 @@ a.company-summary-score:focus-visible{outline:3px solid var(--teal);outline-offs
  .company-v210 .reference-radar-summary strong{font-size:25px}
  .company-v210 .reference-score-card .profile-axes{grid-template-columns:1fr}
 }
+
+/* Six-axis observed history: separate legend and keyboard-accessible points. */
+.history-axis-controls{display:flex;flex-wrap:wrap;gap:.45rem .8rem;min-width:0;border:0;padding:.35rem 0;margin:.5rem 0}
+.history-axis-controls legend{font-weight:700;margin-bottom:.4rem}
+.history-axis-controls label{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.83rem}
+.history-axis-swatch{width:.75rem;height:.75rem;border-radius:50%;display:inline-block;flex:none}
+.history-point-detail{overflow-wrap:anywhere;min-height:2em;font-size:.85rem}
+.observed-history-chart circle[tabindex]:focus{outline:2px solid #07577d;outline-offset:2px}
+.history-axis-table{min-width:12rem;padding-inline-start:1.1rem;margin:.4rem 0;text-align:start}

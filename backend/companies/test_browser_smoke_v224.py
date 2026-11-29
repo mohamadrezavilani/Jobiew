@@ -228,5 +228,16 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 page.locator('#observed-history-work circle').first.wait_for()
                 self.assertGreaterEqual(page.locator(
                     '#observed-history-work circle').count(), 1)
+                self.assertEqual(page.locator('#history-controls-work input').count(), 6)
+                self.assertEqual(page.locator('#observed-history-work circle[data-history-axis="0"]').count(), 1)
+                self.assertEqual(page.locator('#observed-history-work circle[data-history-axis="1"]').count(), 0)
+                page.locator('#observed-history-work circle').first.focus()
+                self.assertIn('اطلاعات ناقص', page.locator('#history-detail-work').inner_text())
+                page.locator('#history-controls-work input').first.uncheck()
+                self.assertEqual(page.locator('#observed-history-work circle').count(), 0)
+                page.locator('#history-controls-work input').first.check()
+                self.assertEqual(page.locator('#observed-history-work circle').count(), 1)
+                page.locator('.observed-history-table summary').click()
+                self.assertEqual(page.locator('.history-axis-table li').count(), 6)
                 self.assertLessEqual(
                     page.evaluate('document.documentElement.scrollWidth'), 393)
