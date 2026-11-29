@@ -190,6 +190,62 @@ class DiscoveryV211IntegrationTests(TestCase):
         with patch.dict('os.environ', {'JOBIEW_DISCOVERY_MAX_LIVE_RELEASE_SCAN':'2'}):
             self.assertEqual(configured_live_release_scan_cap(), 2)
 
+    def test_advanced_filters_skip_discarded_baseline_directory_pagination(self):
+        """A real global search should paginate only its final result, not twice."""
+        from django.core.paginator import Paginator
+        from companies.homepage_preview_v219 import homepage_context
+        original_get_page = Paginator.get_page
+        calls = []
+
+        def counted_get_page(instance, number):
+            calls.append(number)
+            return original_get_page(instance, number)
+
+        with (self.flags,
+              patch('companies.discovery_v211.release_flags_enabled', return_value=True),
+              patch('companies.discovery_v211.public_scorecard', side_effect=self.fake),
+              patch('django.core.paginator.Paginator.get_page', counted_get_page)):
+            global_filter = self.client.get(self.url, {'min_' + self.axis: '8'})
+            self.assertEqual(global_filter.status_code, 200)
+            self.assertEqual(len(calls), 1)
+            # Ordinary browsing still needs its one baseline directory page.
+            calls.clear()
+            normal = self.client.get(self.url)
+            self.assertEqual(normal.status_code, 200)
+            self.assertEqual(len(calls), 1)
+        self.assertEqual(global_filter.context['page'].paginator.count, 1)
+        self.assertEqual(normal.context['page'].paginator.count, 29)
+
+    def test_score_sort_fails_budget_before_any_expensive_scoring(self):
+        """A large directory must not trigger rights/score rechecks then 400."""
+        with (self.flags,
+              patch('companies.discovery_v211.MAX_FULL_AI_SORT', 12),
+              patch('companies.discovery_v211.release_flags_enabled', return_value=True),
+              patch('companies.discovery_v211.public_scorecard') as scorecard):
+            for sort in ('ai_score', 'ai_count'):
+                with self.subTest(sort=sort):
+                    response = self.client.get(self.url, {'sort': sort})
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn(b'Too many companies to sort by scores',
+                                  response.content)
+        scorecard.assert_not_called()
+
+    def test_sort_budget_only_applies_to_full_unfiltered_directory(self):
+        # The smaller qualifying set must still be globally sorted, not
+        # rejected because unrelated companies exist elsewhere.
+        with (self.flags,
+              patch('companies.discovery_v211.MAX_FULL_AI_SORT', 12),
+              patch('companies.discovery_v211.release_flags_enabled', return_value=True),
+              patch('companies.discovery_v211.public_scorecard',
+                    side_effect=self.fake) as scorecard):
+            response = self.client.get(self.url, {
+                'sort': 'ai_score', 'min_' + self.axis: '8',
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['page'].paginator.count, 1)
+        self.assertEqual(response.context['cards'][0]['company'].pk, self.high.pk)
+        self.assertEqual(scorecard.call_count, 2)
+
     def test_default_browsing_checks_only_published_companies_on_current_page(self):
         # Twenty-nine directory rows; releases for #0 and #28 only.
         # Page one may verify #0, but must not query #28 until page two.
