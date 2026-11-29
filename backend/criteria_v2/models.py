@@ -365,3 +365,72 @@ class CriteriaPublicScoreSnapshot(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError('Public snapshots are append-only.')
+
+
+class CriteriaDiscoveryIndexState(models.Model):
+    """One global version for the *optional, non-public* release-safe read index.
+
+    PostgreSQL statement triggers bump generation on every relevant source,
+    human decision, company or release mutation (including raw SQL). A build
+    from an older generation can never be consumed. Nothing is authorized by
+    the existence of this metadata record.
+    """
+    singleton = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    generation = models.PositiveBigIntegerField(default=0)
+    building_generation = models.PositiveBigIntegerField(null=True, blank=True)
+    ready_generation = models.PositiveBigIntegerField(null=True, blank=True)
+    build_cursor = models.CharField(max_length=24, blank=True, default='')
+    config_sha256 = models.CharField(max_length=64, blank=True, default='')
+
+
+class CriteriaDiscoveryIndexRow(models.Model):
+    """Only six numeric public AI dimensions, never source/private evidence.
+
+    A complete generation has exactly one row for every company and each
+    supported kind/family scope, even when no score has been released.
+    The row is *not* sufficient to display public data unless the PostgreSQL
+    global generation and feature flags still match the ready build.
+    """
+    company = models.ForeignKey(
+        'companies.Company', on_delete=models.CASCADE,
+        related_name='discovery_index_rows')
+    source_kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    family = models.CharField(max_length=40, blank=True, default='')
+    release_event = models.ForeignKey(
+        CriteriaCompanyReleaseEvent, on_delete=models.PROTECT,
+        null=True, blank=True)
+    build_generation = models.PositiveBigIntegerField()
+    available = models.BooleanField(default=False)
+    coverage_count = models.PositiveIntegerField(default=0)
+    average = models.DecimalField(max_digits=3, decimal_places=1,
+                                  null=True, blank=True)
+    full_coverage = models.BooleanField(default=False)
+    all_sufficient = models.BooleanField(default=False)
+    source = models.JSONField(default=dict)
+    score_1 = models.DecimalField(max_digits=3, decimal_places=1,
+                                  null=True, blank=True)
+    score_2 = models.DecimalField(max_digits=3, decimal_places=1,
+                                  null=True, blank=True)
+    score_3 = models.DecimalField(max_digits=3, decimal_places=1,
+                                  null=True, blank=True)
+    score_4 = models.DecimalField(max_digits=3, decimal_places=1,
+                                  null=True, blank=True)
+    score_5 = models.DecimalField(max_digits=3, decimal_places=1,
+                                  null=True, blank=True)
+    score_6 = models.DecimalField(max_digits=3, decimal_places=1,
+                                  null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['company', 'source_kind', 'family'],
+                name='wi_discidx_scope_unique'),
+        ]
+        indexes = [
+            models.Index(
+                fields=['source_kind', 'family', 'available', '-average'],
+                name='wi_discidx_kind_average'),
+            models.Index(
+                fields=['source_kind', 'family', '-coverage_count'],
+                name='wi_discidx_kind_coverage'),
+        ]
