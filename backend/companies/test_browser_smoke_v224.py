@@ -129,6 +129,10 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 profile = reverse('company-v210-preview', args=[self.company.pk])
                 self.open_page(page, profile, screenshot_name='profile-desktop')
                 self.assertEqual(page.locator('.profile-axes li').count(), 12)
+                self.assertEqual(page.locator('.reference-scope').count(), 2)
+                self.assertEqual(page.locator('.reference-scope-panels').count(), 2)
+                self.assertEqual(page.locator('.reference-radar-svg').count(), 0)
+                self.assertEqual(page.locator('.reference-trend-empty').count(), 2)
                 self.assertEqual(page.locator('#profile-job-family').count(), 1)
                 page.locator('#profile-job-family').focus()
                 self.assertNotEqual(
@@ -218,6 +222,9 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     screenshot_name='profile-history-synthetic-mobile')
                 self.assertEqual(page.locator(
                     '.observed-history-table tbody tr').count(), 1)
+                self.assertEqual(page.locator('.reference-scope').count(), 2)
+                self.assertEqual(page.locator(
+                    '.reference-trend-card .observed-history-chart').count(), 1)
                 page.locator('#observed-history-work circle').first.wait_for()
                 self.assertGreaterEqual(page.locator(
                     '#observed-history-work circle').count(), 1)
