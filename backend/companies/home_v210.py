@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET
 from .homepage_preview_v219 import (
     apply_homepage_headers, authorize_home_preview,
 )
-from .public_scorecard_v210 import public_scorecard
+from .public_scorecard_v210 import blank_source
 from .discovery_v211 import InvalidDiscoveryFilter, discovery_context
 
 
@@ -60,9 +60,13 @@ def preview(request):
         return HttpResponseBadRequest(str(error))
     cards = []
     for company in context['page'].object_list:
-        result = (context['scorecards'].get(company.pk) or
-                  public_scorecard(company, context['mode'], family=context['job_family']))
-        ai = result['sources']['ai']
+        # discovery_context already verified all current eligible AI scores:
+        # either globally for an advanced filter, or only the visible page.
+        # A company absent from that set is deliberately scoreless here.
+        # Never rescan a 'none' filter or revocable published source merely
+        # because the card renderer needs a placeholder.
+        approved = context['scorecards'].get(company.pk)
+        ai = approved['sources']['ai'] if approved else blank_source(context['mode'])
         polygon, points = _hexagon(ai)
         cards.append({
             'company': company,
