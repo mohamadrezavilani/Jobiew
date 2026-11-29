@@ -68,3 +68,23 @@ class PublicDesignV236Tests(TestCase):
             r = self.client.get(self.home, {'sort':'unknown'})
         self.assertContains(r, 'بازگشت به جست‌وجو', status_code=400)
         self.assertIn('no-store', r['Cache-Control'])
+
+
+    def test_public_card_axis_details_use_only_approved_aggregate(self):
+        from companies.public_scorecard_v210 import blank_source
+        source = blank_source('work')
+        source.update(available=True, coverage_count=2, scored_axes=1)
+        source['axes'][0].update(score=7.5, count=2, sufficiency='partial')
+        from companies.discovery_v211 import discovery_context
+        def synthetic_context(request):
+            result = discovery_context(request)
+            result['scorecards'] = {self.company.pk: {'sources': {'ai': source}}}
+            return result
+        with patch.dict('os.environ', self.flags), patch(
+                'companies.home_v210.discovery_context', side_effect=synthetic_context):
+            r = self.client.get(self.home)
+        self.assertContains(r, 'جزئیات شش معیار')
+        self.assertContains(r, 'اطلاعات ناقص')
+        self.assertContains(r, 'بدون داده')
+        self.assertContains(r, '2 متن دارای امتیاز منتشرشده')
+        self.assertNotContains(r, 'V236_PRIVATE_BODY')

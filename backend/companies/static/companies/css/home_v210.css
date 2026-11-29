@@ -771,3 +771,11 @@ nav a,nav button{font:inherit;color:inherit;text-decoration:none;background:none
 .home-v210 .company.selected{outline:2px solid #07577d;outline-offset:-2px}
 .home-v210 :is(.company-map-select,.active-filter-chip,.clear-filter-link):focus-visible{outline:2px solid #07577d;outline-offset:3px}
 .home-v210 .map-count-card{white-space:normal;max-width:calc(100% - 24px)}
+
+/* v237: readable six-axis evidence preview with native keyboard/touch disclosure. */
+.home-v210 .card-axis-details{width:100%;min-width:0;text-align:start;margin-block:5px;font-size:12px}
+.home-v210 .card-axis-details summary{cursor:pointer;color:#07577d;text-decoration:underline;text-underline-offset:3px}
+.home-v210 .card-axis-details summary:focus-visible{outline:2px solid #07577d;outline-offset:3px}
+.home-v210 .card-axis-details ul{padding:0;list-style:none;margin:8px 0;display:grid;gap:6px}
+.home-v210 .card-axis-details li{border-block-end:1px solid #e3eaf1;padding-block:4px;overflow-wrap:anywhere}
+.home-v210 .card-axis-details li strong,.home-v210 .card-axis-details li span{display:block;font-size:12px;white-space:normal}
