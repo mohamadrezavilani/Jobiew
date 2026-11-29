@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.test import TestCase
 
 from companies.discovery_v211 import InvalidDiscoveryFilter
@@ -56,7 +56,7 @@ class DiscoveryProfileV225Tests(TestCase):
                     if scenario != 'min_eight':
                         self.assertGreater(report['select_query_count'], 0)
                     self.assertGreaterEqual(report['elapsed_ms'], 0)
-                    self.assertEqual(report['database_engine'], 'sqlite')
+                    self.assertEqual(report['database_engine'], connection.vendor)
                     self.assertTrue(report['exhaustive_load_test'] is False)
                     self.assertFalse(report['private_text_or_names_in_report'])
                     for forbidden in ('PRIVATE_V225_', 'synthetic-only',
