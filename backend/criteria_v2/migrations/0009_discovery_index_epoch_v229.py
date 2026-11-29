@@ -38,7 +38,9 @@ def install_triggers(apps, schema_editor):
         BEGIN
           UPDATE criteria_v2_criteriadiscoveryindexstate
           SET generation = generation + 1, ready_generation = NULL
-          WHERE singleton = 1;
+          WHERE singleton = 1
+            AND (ready_generation IS NOT NULL
+                 OR building_generation IS NOT NULL);
           RETURN NULL;
         END
         $$;
