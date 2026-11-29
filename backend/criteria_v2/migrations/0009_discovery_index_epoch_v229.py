@@ -87,7 +87,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='CriteriaDiscoveryIndexRow',
             fields=[
-                ('id', models.BigAutoField(primary_key=True, serialize=False)),
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('source_kind', models.CharField(
                     max_length=16, choices=[
                         ('work', 'شرایط کاری'), ('interview', 'شرایط مصاحبه')])),
