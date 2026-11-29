@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
 <link rel="stylesheet" href="{% static 'companies/css/profile_v210.css' %}">
 <script defer src="{% static 'companies/js/profile_v210.js' %}"></script>
+<script defer src="{% static 'companies/js/staff_history_v222.js' %}"></script>
 <script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
 </head>
 <body class="company-v210">
@@ -94,9 +95,32 @@
  </section>
  {% endfor %}
  </div>
- <div class="profile-static-note">
-  <section><h2>روند امتیازهای شرایط کاری</h2><p>هنوز سری زمانی قابل‌اتکایی برای این نمایش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای تاریخ وقوع تجربه قرار نمی‌دهیم.</p></section>
-  <section><h2>روند امتیازهای مصاحبه</h2><p>با ثبت تغییرات واقعیِ منتشرشده، نمودار روند اضافه می‌شود. هیچ دادهٔ تاریخی ساختگی نمایش داده نمی‌شود.</p></section>
+ <div class="profile-static-note" aria-label="تاریخچهٔ مشاهدات خصوصی ثبت‌شده">
+  <section class="observed-history">
+   <h2>روند امتیازهای شرایط کاری</h2>
+   {% if observed_history.work.points %}
+    <p>فقط مشاهده‌های واقعیِ همین دورهٔ انتشار شرکت نمایش داده می‌شوند؛ زمان هر نقطه، زمان ثبت snapshot است، نه تاریخ وقوع تجربه. نمودار، میانگین سادهٔ محورهای دارای امتیاز AI را نشان می‌دهد.</p>
+    <svg id="observed-history-work" class="observed-history-chart" viewBox="0 0 660 190" role="img" aria-label="میانگین امتیازهای تحلیل متن‌های کاری در تاریخ‌های ثبت‌شده؛ جدول پایین مقادیر دقیق را نشان می‌دهد"></svg>
+    <div class="observed-history-scroll"><table class="observed-history-table"><caption>مشاهدات واقعی شرایط کاری، فقط در مجوز انتشار فعلی</caption><thead><tr><th scope="col">زمان ثبت مشاهده</th><th scope="col">میانگین محورهای دارای امتیاز</th><th scope="col">تعداد متن دارای امتیاز</th></tr></thead><tbody>
+    {% for point in observed_history.work.points %}<tr><td>{{ point.captured_at|date:"Y/m/d H:i" }}</td><td>{{ point.average }} از ۱۰</td><td>{{ point.coverage_count }}</td></tr>{% endfor %}
+    </tbody></table></div>
+   {% else %}
+    <p>هنوز سری زمانی قابل‌اتکایی برای این نمایش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای تاریخ وقوع تجربه قرار نمی‌دهیم.</p>
+   {% endif %}
+  </section>
+  <section class="observed-history">
+   <h2>روند امتیازهای مصاحبه</h2>
+   {% if observed_history.interview.points %}
+    <p>زمان ثبت مشاهدهٔ امتیازهای منتشرشدهٔ مصاحبه نمایش داده می‌شود؛ این تاریخ لزوماً زمان مصاحبه نیست. منبع AI و رأی مستقیم کاربران جدا هستند.</p>
+    <svg id="observed-history-interview" class="observed-history-chart" viewBox="0 0 660 190" role="img" aria-label="میانگین امتیازهای تحلیل متن‌های مصاحبه؛ جدول پایین مقادیر دقیق را نشان می‌دهد"></svg>
+    <div class="observed-history-scroll"><table class="observed-history-table"><caption>مشاهدات واقعی مصاحبه، فقط در مجوز انتشار فعلی</caption><thead><tr><th scope="col">زمان ثبت مشاهده</th><th scope="col">میانگین محورهای دارای امتیاز</th><th scope="col">تعداد متن دارای امتیاز</th></tr></thead><tbody>
+    {% for point in observed_history.interview.points %}<tr><td>{{ point.captured_at|date:"Y/m/d H:i" }}</td><td>{{ point.average }} از ۱۰</td><td>{{ point.coverage_count }}</td></tr>{% endfor %}
+    </tbody></table></div>
+   {% else %}
+    <p>با ثبت تغییرات واقعیِ منتشرشده، نمودار روند اضافه می‌شود. هیچ دادهٔ تاریخی ساختگی نمایش داده نمی‌شود.</p>
+   {% endif %}
+  </section>
+  {{ observed_history|json_script:"staff-history-json-v222" }}
  </div>
 </section>
 <section class="data-guide" aria-labelledby="data-guide-heading">
