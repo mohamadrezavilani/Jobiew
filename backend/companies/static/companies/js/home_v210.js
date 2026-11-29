@@ -66,6 +66,7 @@
     description.textContent = explanation;
     fallback.hidden = false;
     mapEl.hidden = true;
+    rows.forEach(row => { const button = row.querySelector('.company-map-select'); if (button) button.hidden = true; });
   };
   const isValid = feature => {
     const coords = feature?.geometry?.coordinates;
@@ -129,11 +130,33 @@
       });
       map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'top-left');
       const bounds = new maplibregl.LngLatBounds();
+      const markers = new Map();
+      function select(id, fromMap) {
+        rows.forEach((row, key) => {
+          row.classList.toggle('selected', key === id);
+          const button = row.querySelector('.company-map-select');
+          if (button) button.setAttribute('aria-pressed', String(key === id));
+        });
+        markers.forEach((marker, key) => {
+          const pin = marker.getElement();
+          pin.classList.toggle('jobiew-selected-marker', key === id);
+          pin.setAttribute('aria-pressed', String(key === id));
+        });
+        const item = markers.get(id);
+        const card = rows.get(id);
+        if (fromMap) {
+          card.scrollIntoView({block:'nearest', inline:'nearest'});
+        } else if (item) {
+          map.setCenter(item.getLngLat());
+          if (!item.getPopup().isOpen()) item.togglePopup();
+        }
+      }
       for (const feature of features) {
         const coords = feature.geometry.coordinates;
         const name = String(feature.properties.name || 'شرکت');
         const id = feature.properties.company_id;
         const card = rows.get(id);
+        if (markers.has(id)) continue;
         const link = document.createElement('a');
         link.href = card.querySelector('a[href]').href;
         link.textContent = name;
@@ -143,18 +166,32 @@
         const popup = new maplibregl.Popup({offset: 20}).setDOMContent(content);
         const marker = new maplibregl.Marker({color:'#21A6A0'})
           .setLngLat(coords).setPopup(popup).addTo(map);
-        marker.getElement().addEventListener('click', () => {
-          rows.forEach(el => el.classList.remove('selected'));
-          card.classList.add('selected');
+        markers.set(id, marker);
+        const pin = marker.getElement();
+        pin.setAttribute('role', 'button');
+        pin.setAttribute('tabindex', '0');
+        pin.setAttribute('aria-label', name);
+        pin.setAttribute('aria-pressed', 'false');
+        pin.addEventListener('click', () => select(id, true));
+        pin.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (!popup.isOpen()) marker.togglePopup();
+            select(id, true);
+          }
         });
+        const action = card.querySelector('.company-map-select');
+        if (action) {
+          action.hidden = false;
+          action.addEventListener('click', () => select(id, false));
+        }
         bounds.extend(coords);
       }
-      if (features.length > 1) map.fitBounds(bounds, {padding: 55, maxZoom: 13});
+      if (markers.size > 1) map.fitBounds(bounds, {padding: 55, maxZoom: 13});
       else map.setCenter(features[0].geometry.coordinates);
       map.on('error', () => {
         // Tiles may fail independently; preserve the HTML list as fallback.
-        heading.textContent = 'در نمایش نقشه اختلال پیش آمده است';
-        description.textContent = 'فهرست شرکت‌ها بدون نقشه در دسترس است.';
+        status('در نمایش نقشه اختلال پیش آمده است', 'فهرست شرکت‌ها بدون نقشه در دسترس است.');
       });
     } catch (_) {
       status('نقشه در این مرورگر در دسترس نیست', 'فهرست شرکت‌ها و لینک مکان‌های تأییدشده همچنان قابل استفاده‌اند.');

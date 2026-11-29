@@ -229,6 +229,41 @@ def discovery_context(request):
     kept.sort(key=lambda pair: pair[0])
     from urllib.parse import urlencode
     preserved = urlencode(kept)
+    # Remove one active condition without losing search, mode or other filters.
+    # Build from normalized values; never copy arbitrary query keys into links.
+    params = {'mode': kind, 'sort': sort}
+    if context['q']:
+        params['q'] = context['q']
+    labels = {}
+    if context['verified']:
+        params['verified'] = '1'
+        labels['verified'] = 'هویت و زمینهٔ فعالیت تأییدشده'
+    if context['has_records']:
+        params['has_records'] = '1'
+        labels['has_records'] = 'دارای تجربهٔ قابل فهرست'
+    if family:
+        params['family'] = family
+        labels['family'] = 'حوزهٔ شغلی: ' + dict(JOB_FAMILIES)[family]
+    if coverage != 'all':
+        params['coverage'] = coverage
+        labels['coverage'] = {
+            'sufficient': 'پوشش: تمام شش بُعد کافی',
+            'partial': 'پوشش: محدود',
+            'none': 'پوشش: بدون امتیاز منتشرشده',
+        }[coverage]
+    for axis in axes_for(kind):
+        if axis.key in minimums:
+            key = 'min_' + axis.key
+            params[key] = minimums[axis.key]
+            labels[key] = f'{axis.label}: حداقل {minimums[axis.key]}'
+    active_filters = [
+        {'label': label, 'query': urlencode(
+            [(key, value) for key, value in params.items() if key != removed])}
+        for removed, label in labels.items()
+    ]
+    clear_filters_query = urlencode({
+        key: value for key, value in params.items() if key in ('mode', 'sort', 'q')
+    })
     context.update({
         'sort': sort, 'coverage': coverage, 'job_family': family,
         'families': JOB_FAMILIES if kind == 'work' else (),
@@ -239,7 +274,9 @@ def discovery_context(request):
         ],
         'filter_scores': range(1, 11),
         'filter_minimums': minimums,
-        'filter_active_count': len(minimums) + int(coverage != 'all') + int(bool(family)),
+        'filter_active_count': len(active_filters),
+        'active_filters': active_filters,
+        'clear_filters_query': clear_filters_query,
         'scorecards': scorecards,
         'company_count': context['page'].paginator.count,
         'preserved_query': preserved,
