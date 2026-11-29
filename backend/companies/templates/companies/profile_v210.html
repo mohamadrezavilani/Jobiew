@@ -105,13 +105,13 @@
      <p>نقاط واقعیِ ثبت مشاهده در مجوز انتشار فعلی؛ زمان ثبت snapshot با زمان وقوع تجربه یکسان نیست. میانگین فقط از محورهای دارای دادهٔ AI محاسبه می‌شود.</p>
      <svg id="observed-history-{{ scope.kind }}" class="observed-history-chart" viewBox="0 0 660 190" role="img" aria-label="روند واقعی امتیازهای {{ scope.label }}؛ جدول پایین مقادیر دقیق را نشان می‌دهد"></svg>
      <div class="observed-history-scroll">
-      <table class="observed-history-table"><caption>زمان و مقدار مشاهدات واقعی {{ scope.label }}</caption>
+      <table class="observed-history-table"><caption>{% if scope.kind == 'work' %}مشاهدات واقعی شرایط کاری{% else %}مشاهدات واقعی مصاحبه{% endif %}</caption>
        <thead><tr><th scope="col">زمان ثبت مشاهده</th><th scope="col">میانگین محورهای دارای امتیاز</th><th scope="col">تعداد متن دارای امتیاز</th></tr></thead>
        <tbody>{% for point in scope.history.points %}<tr><td>{{ point.captured_at|date:"Y/m/d H:i" }}</td><td>{{ point.average }} از ۱۰</td><td>{{ point.coverage_count }}</td></tr>{% endfor %}</tbody>
       </table>
      </div>
     {% else %}
-     <p class="reference-trend-empty">هنوز سری زمانی معتبر و قابل انتشار برای این بخش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای زمان واقعی مشاهده قرار نمی‌دهیم.</p>
+     <p class="reference-trend-empty">هنوز سری زمانی قابل‌اتکایی برای این بخش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای زمان واقعی مشاهده قرار نمی‌دهیم.</p>
     {% endif %}
    </div>
   </div>
