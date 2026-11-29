@@ -1,0 +1,86 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>پیش‌نمایش خصوصی فرم امتیازدهی ۶+۶ | جابیو</title>
+<link rel="icon" href="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
+<link rel="stylesheet" href="{% static 'voting/css/preview_v216.css' %}">
+<script defer src="{% static 'voting/js/preview_v216.js' %}"></script>
+<script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
+</head>
+<body>
+<a class="skip" href="#main">رفتن به محتوای اصلی</a>
+<header class="site-header">
+  <a href="{% url 'company-index' %}" aria-label="صفحهٔ اصلی جابیو"><img src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="128" height="40"></a>
+  <nav aria-label="راهبری"><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
+  <a href="{% url 'company-detail' company.pk %}">صفحهٔ شرکت</a></nav>
+</header>
+<main id="main">
+<div class="notice" role="status"><strong>فقط پیش‌نمایش خصوصی رابط کاربری</strong>
+  <p>این صفحه رأی واقعی دریافت یا ذخیره نمی‌کند. ثبت امتیاز عمومی پس از اتصال احراز هویت مستقل و آزمون امنیتی فعال خواهد شد.</p>
+</div>
+<nav class="breadcrumbs" aria-label="مسیر"><a href="{% url 'company-index' %}">شرکت‌ها</a>
+  / <a href="{% url 'company-detail' company.pk %}">{{ company.display_name }}</a>
+  / پیش‌نمایش ثبت امتیاز
+</nav>
+<section class="headline">
+  <p class="eyebrow">نظر مستقیم کاربران؛ مستقل از تحلیل متن‌های منتشرشده</p>
+  <h1>امتیاز دادن به {{ company.display_name }}</h1>
+  <p>شش معیار را به دلخواه امتیاز بده. برای موضوعی که تجربه یا اطلاعات کافی نداری، «بدون امتیاز» را انتخاب کن. این فرم متن تجربهٔ شخصی دریافت نمی‌کند.</p>
+</section>
+<div class="mode-switch" aria-label="انتخاب نوع تجربه">
+ <a {% if kind == 'work' %}aria-current="page" class="selected"{% endif %}
+ href="?kind=work">شرایط کاری</a>
+ <a {% if kind == 'interview' %}aria-current="page" class="selected"{% endif %}
+ href="?kind=interview">شرایط مصاحبه</a>
+</div>
+<section class="card" aria-label="انتخاب امتیازها">
+{% if kind == 'work' %}
+ <div class="family-panel"><label for="family-preview">حوزهٔ شغلی</label>
+  <p>این گزینه در نسخهٔ واقعی برای دسته‌بندی رأی مربوط به شرایط کاری است؛ انتخاب آن به معنای تأیید شغلت نیست.</p>
+  <select id="family-preview" aria-label="پیش‌نمایش حوزهٔ شغلی">
+   <option value="">نامشخص / همهٔ حوزه‌ها</option>
+   {% for option in families %}<option value="{{ option.0 }}"{% if option.0 == family %} selected{% endif %}>{{ option.1 }}</option>{% endfor %}
+  </select>
+ </div>
+{% endif %}
+<div class="ratings-layout">
+ <fieldset class="rating-fields" id="ratings">
+  <legend>معیارهای شش‌گانهٔ {% if kind == 'work' %}شرایط کاری{% else %}مصاحبه{% endif %}</legend>
+  {% for axis in axes %}
+  <div class="rating-row">
+   <label for="rate-{{ axis.key }}"><strong>{{ forloop.counter }}. {{ axis.label }}</strong>
+    <small>{{ axis.description }}</small></label>
+   <select id="rate-{{ axis.key }}" data-preview-score="{{ axis.key }}" data-preview-index="{{ forloop.counter0 }}"
+      aria-describedby="scale-guide">
+    <option value="" selected>بدون امتیاز</option>
+    {% for score in score_options %}<option value="{{ score }}">{{ score }} از ۱۰</option>{% endfor %}
+   </select>
+  </div>
+  {% endfor %}
+ </fieldset>
+ <aside class="graph" aria-labelledby="graph-title">
+  <h2 id="graph-title">پیش‌نمایش امتیازهای انتخابی</h2>
+  <svg viewBox="0 0 240 240" role="img" aria-label="نمایش امتیازهای محلی انتخاب‌شده؛ معیار بدون امتیاز، نقطه ندارد" id="vote-preview-chart">
+   <polygon points="120,18 208.3,69 208.3,171 120,222 31.7,171 31.7,69" fill="none" stroke="#cadce5" stroke-width="2"></polygon>
+   <polygon points="120,69 164.2,94.5 164.2,145.5 120,171 75.8,145.5 75.8,94.5" fill="none" stroke="#dae8eb"></polygon>
+   <g id="vote-chart-values"></g>
+  </svg>
+  <p id="preview-count" role="status" aria-live="polite">هنوز معیاری امتیازدهی نشده است.</p>
+  <p id="scale-guide">۱ یعنی تجربهٔ نامطلوب‌تر؛ ۱۰ یعنی مطلوب‌تر. مقدار «بدون امتیاز» در محاسبات صفر نیست.</p>
+ </aside>
+</div>
+<div class="action-row">
+ <button type="button" disabled aria-disabled="true">ثبت امتیاز — غیرفعال تا تأیید هویت</button>
+ <a href="{% url 'evaluation-guide' %}#rating">راهنمای کامل امتیازدهی</a>
+</div>
+<p class="privacy">این صفحه صرفاً پیش‌نمایش داخلی است. مقدارهای انتخابی فقط در همین صفحه نشان داده می‌شوند و با خروج از صفحه از بین می‌روند؛ هیچ داده‌ای به سرور ارسال نمی‌شود.</p>
+</section>
+</main>
+<footer class="footer"><a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a> ·
+<a href="{% url 'company-compare' %}">مقایسهٔ شرکت‌ها</a></footer>
+</body></html>
