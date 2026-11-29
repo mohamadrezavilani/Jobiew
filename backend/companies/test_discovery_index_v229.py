@@ -14,6 +14,7 @@ from companies.discovery_index_v229 import (
 from companies.homepage_preview_v219 import directory_queryset
 from companies.models import Company
 from companies.public_scorecard_v210 import blank_source
+from experiences.models import PublicExperience, ExperienceReviewEvent
 from criteria_v2.models import (
     CriteriaCompanyReleaseEvent, CriteriaDiscoveryIndexRow,
     CriteriaDiscoveryIndexState,
@@ -116,6 +117,32 @@ class DiscoveryEpochPostgresV229Tests(TestCase):
         updated = CriteriaDiscoveryIndexState.objects.get(singleton=1)
         self.assertGreater(updated.generation, baseline)
         self.assertIsNone(updated.ready_generation)
+
+    def test_source_rights_change_invalidates_even_if_only_review_log_changes(self):
+        exp = PublicExperience.objects.create(
+            company=self.company1, source_kind='work',
+            title='PRIVATE_TEST_SOURCE_NOT_FOR_OUTPUT',
+            body='PRIVATE_TEST_BODY_NOT_FOR_OUTPUT',
+            source_url='https://example.test/v229/right-review',
+            content_sha256='d'*64)
+        state = CriteriaDiscoveryIndexState.objects.get(singleton=1)
+        CriteriaDiscoveryIndexState.objects.filter(singleton=1).update(
+            ready_generation=state.generation)
+        event = ExperienceReviewEvent.objects.create(
+            experience=exp, reviewer=self.staff, review_field='copyright',
+            decision='blocked',
+            rationale='تست محدود کردن مجوز متن و باطل‌شدن ایندکس.',
+        )
+        revoked = CriteriaDiscoveryIndexState.objects.get(singleton=1)
+        self.assertGreater(revoked.generation, state.generation)
+        self.assertIsNone(revoked.ready_generation)
+        CriteriaDiscoveryIndexState.objects.filter(singleton=1).update(
+            ready_generation=revoked.generation)
+        ExperienceReviewEvent.objects.filter(pk=event.pk).update(
+            decision='pending')
+        raw_changed = CriteriaDiscoveryIndexState.objects.get(singleton=1)
+        self.assertGreater(raw_changed.generation, revoked.generation)
+        self.assertIsNone(raw_changed.ready_generation)
 
     def test_releases_and_holds_invalidate_even_without_model_save(self):
         release = CriteriaCompanyReleaseEvent.objects.create(
