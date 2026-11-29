@@ -52,3 +52,6 @@ tbody td{width:23.33%}
 .footer a{color:white;margin-inline:9px}
 :focus-visible{outline:3px solid #e0a539;outline-offset:3px}
 @media(max-width:600px){.top{padding:13px}.top nav{gap:10px;font-size:13px}.shell{padding:14px 11px}.panel{padding:13px;margin:15px 0}.heading h1{font-size:27px}.selected-list{grid-template-columns:1fr}}
+
+.comparison-family{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:14px;border:1px solid var(--line);border-radius:12px}
+.comparison-family label{font-weight:700}.comparison-family select,.comparison-family button{max-width:100%;min-width:0;border:1px solid #cbd9e4;border-radius:9px;padding:8px 12px;font:inherit}.comparison-family button{background:var(--navy);color:#fff;cursor:pointer}.comparison-family p{flex-basis:100%;font-size:13px;color:var(--muted);margin:0}.comparison-scope{font-weight:700;color:var(--navy)}

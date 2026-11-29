@@ -93,5 +93,7 @@ def preview(request, pk):
         'family_options': JOB_FAMILIES,
         'selected_family': family,
         'observed_history': observed_history,
+        'home_preview_enabled': os.environ.get('JOBIEW_HOME_V210_PREVIEW_ENABLED', '0') == '1',
+        'vote_preview_enabled': os.environ.get('JOBIEW_VOTE_V216_PREVIEW_ENABLED', '0') == '1',
     })
     return apply_homepage_headers(response, private=True)

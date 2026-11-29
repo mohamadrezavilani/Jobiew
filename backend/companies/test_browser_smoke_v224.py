@@ -169,6 +169,14 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 compare = reverse('company-compare') + '?c=' + quote(self.company.pk)
                 self.open_page(page, compare, screenshot_name='compare-desktop')
                 self.assertEqual(page.locator('.matrix-wrap tbody tr').count(), 6)
+                page.locator('#comparison-family-select').select_option('tech_product_data')
+                page.locator('.comparison-family button').click()
+                self.assertIn('family=tech_product_data', page.url)
+                self.assertIn('فناوری، محصول و داده', page.locator('.comparison-scope').inner_text())
+                page.locator('.kind a').last.click()
+                self.assertIn('kind=interview', page.url)
+                self.assertNotIn('family=', page.url)
+                self.assertEqual(page.locator('.matrix-wrap tbody tr').count(), 6)
                 self.assertEqual(failures, [], '\n'.join(failures))
 
     def test_mobile_real_chromium_no_horizontal_document_overflow(self):

@@ -14,15 +14,15 @@
 </head>
 <body class="company-v210">
 <a href="#main-content" class="wi-skip">رفتن به محتوای اصلی</a>
-<header class="top"><a class="brand" href="{% url 'company-index' %}"><img class="brand-logo" src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="142" height="45"></a>
+<header class="top"><a class="brand" href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}"><img class="brand-logo" src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="142" height="45"></a>
 <nav aria-label="راهبری اصلی">
- <a href="{% url 'company-index' %}">کشف شرکت‌ها</a>
+ <a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">کشف شرکت‌ها</a>
  <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
  <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a>
-</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}">پروفایل فعلی شرکت</a><a class="btn" href="{% url 'company-compare' %}?c={{ company.pk|urlencode }}">مقایسهٔ این شرکت</a><a class="btn" href="{% url 'vote-v216-preview' company.pk %}?kind=work">پیش‌نمایش فرم امتیازدهی</a></div></header>
+</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}">پروفایل فعلی شرکت</a><a class="btn" href="{% url 'company-compare' %}?c={{ company.pk|urlencode }}{% if selected_family %}&amp;family={{ selected_family|urlencode }}{% endif %}">مقایسهٔ این شرکت</a>{% if vote_preview_enabled %}<a class="btn" href="{% url 'vote-v216-preview' company.pk %}?kind=work">پیش‌نمایش فرم امتیازدهی</a>{% endif %}</div></header>
 <p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی؛ اطلاعات شرکت و نمره‌ها فقط از دیتابیس و تصمیم‌های انتشار فعلی می‌آیند. نمونه‌های ساختگی وارد این صفحه نمی‌شوند.</p>
 <main id="main-content">
-<nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="{% url 'company-index' %}">شرکت‌ها</a> / <span>{{ company.display_name }}</span></nav>
+<nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">شرکت‌ها</a> / <span>{{ company.display_name }}</span></nav>
 <section class="company-hero" aria-labelledby="company-name">
  <header class="company-evaluation-heading">
  <div class="company-title-content">
@@ -148,7 +148,7 @@
  </div>
 </section>
 </main>
-<footer class="profile-footer"><div><a href="{% url 'company-index' %}">کشف شرکت‌ها</a><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div><p>پیش‌نمایش خصوصی نسخهٔ جدید · اعداد فقط از خروجی‌های دارای اجازهٔ انتشار می‌آیند.</p></footer>
+<footer class="profile-footer"><div><a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">کشف شرکت‌ها</a><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div><p>پیش‌نمایش خصوصی نسخهٔ جدید · اعداد فقط از خروجی‌های دارای اجازهٔ انتشار می‌آیند.</p></footer>
 {% if verified_location %}
 <dialog id="company-location-dialog" aria-label="موقعیت تأییدشدهٔ شرکت">
  <h2>{{ company.display_name }} — مکان تأییدشده</h2><p>مکان دفتر بر اساس مدرک بررسی‌شده، بدون مختصات فرضی نمایش داده می‌شود.</p>

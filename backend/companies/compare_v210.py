@@ -16,14 +16,17 @@ from companies.models import Company
 from companies.public_scorecard_v210 import public_scorecard
 from companies.search_v210 import search_companies
 from criteria_v2.registry import axes_for
+from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS
 
 
 MAX_COMPANIES = 3
 
 
-def _url(*, selected=(), kind='work', q='', page=None):
+def _url(*, selected=(), kind='work', family=None, q='', page=None):
     params = [('kind', kind)]
     params.extend(('c', pk) for pk in selected)
+    if kind == 'work' and family:
+        params.append(('family', family))
     if q:
         params.append(('q', q))
     if page is not None:
@@ -43,6 +46,13 @@ def compare(request):
     kind = request.GET.get('kind', 'work')
     if kind not in ('work', 'interview'):
         return HttpResponseBadRequest('Invalid experience kind')
+    family_values = request.GET.getlist('family')
+    if len(family_values) > 1:
+        return HttpResponseBadRequest('Repeated job-family selector')
+    family = (family_values[0] if family_values else '') or None
+    if family is not None and (kind != 'work' or family not in FAMILY_KEYS):
+        return HttpResponseBadRequest('Invalid job-family scope')
+    q = (request.GET.get('q') or '').strip()[:100]
     ids = request.GET.getlist('c')
     if len(ids) > MAX_COMPANIES or len(set(ids)) != len(ids) or any(
             not pk or len(pk) > 24 for pk in ids):
@@ -54,14 +64,15 @@ def compare(request):
     selected = [by_id[pk] for pk in ids]
     entries = []
     for company in selected:
-        result = public_scorecard(company, kind)
+        result = public_scorecard(company, kind, family=family)
         ai = result['sources']['ai']
         entries.append({
             'company': company,
             'ai': ai,
             'mean': _mean_scores(ai['axes']),
             'scored_axes': ai['scored_axes'],
-            'remove_url': _url(selected=[other for other in ids if other != company.pk], kind=kind),
+            'remove_url': _url(selected=[other for other in ids if other != company.pk],
+                               kind=kind, family=family, q=q),
         })
     rows = []
     for index, axis in enumerate(axes_for(kind)):
@@ -74,27 +85,29 @@ def compare(request):
             })
         rows.append({'key': axis.key, 'label': axis.label,
                      'description': axis.description, 'cells': cells})
-    q = (request.GET.get('q') or '').strip()[:100]
     candidates = search_companies(
         Company.objects.order_by('display_name', 'pk'), q
     ).exclude(pk__in=ids)
     page = Paginator(candidates, 15).get_page(request.GET.get('page'))
     options = [{
         'company': company,
-        'add_url': _url(selected=[*ids, company.pk], kind=kind, q=q)
+        'add_url': _url(selected=[*ids, company.pk], kind=kind, family=family, q=q)
     } for company in page if len(ids) < MAX_COMPANIES]
     response = render(request, 'companies/compare_v210.html', {
         'mode': kind,
+        'family': family,
+        'family_options': JOB_FAMILIES if kind == 'work' else (),
+        'family_label': dict(JOB_FAMILIES).get(family),
         'selected': entries,
         'rows': rows,
         'options': options,
         'search': q,
         'page': page,
-        'choose_work_url': _url(selected=ids, kind='work', q=q),
+        'choose_work_url': _url(selected=ids, kind='work', family=family, q=q),
         'choose_interview_url': _url(selected=ids, kind='interview', q=q),
-        'previous_url': (_url(selected=ids, kind=kind, q=q,
+        'previous_url': (_url(selected=ids, kind=kind, family=family, q=q,
                               page=page.previous_page_number()) if page.has_previous() else None),
-        'next_url': (_url(selected=ids, kind=kind, q=q,
+        'next_url': (_url(selected=ids, kind=kind, family=family, q=q,
                           page=page.next_page_number()) if page.has_next() else None),
         'has_slots': len(ids) < MAX_COMPANIES,
     })
