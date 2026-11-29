@@ -1,0 +1,42 @@
+name: Jobiew v2.1 browser smoke (synthetic staging only)
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  chromium-staging-preview:
+    runs-on: ubuntu-24.04  # Playwright 1.55 browser system dependencies support 24.04
+    timeout-minutes: 18
+    env:
+      DJANGO_DEBUG: '1'
+      DJANGO_SECRET_KEY: 'v224-synthetic-browser-ci-only-not-production'
+      WI_DB_ENGINE: sqlite
+      JOBIEW_BROWSER_SYNTHETIC_CI: '1'
+      JOBIEW_BROWSER_SCREENSHOT_DIR: ../browser-artifacts
+      JOBIEW_DUAL6_PUBLICATION_ENABLED: '0'
+      JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED: '0'
+      JOBIEW_SIX_VOTING_WRITE_ENABLED: '0'
+      JOBIEW_IDENTITY_VOTE_PROVIDER_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend and fixed Chromium test tool
+        run: |
+          pip install -r backend/requirements.txt
+          pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+      - name: Run real responsive Chromium acceptance on synthetic disposable SQLite
+        run: |
+          cd backend
+          python manage.py check
+          python manage.py test companies.test_browser_smoke_v224 --noinput -v 2
+      - name: Save synthetic desktop and mobile captures for visual review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobiew-v224-synthetic-browser-captures
+          path: browser-artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

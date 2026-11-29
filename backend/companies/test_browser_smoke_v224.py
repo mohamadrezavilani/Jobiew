@@ -1,0 +1,225 @@
+"""Actual Chromium acceptance checks of the four Jobiew v2.1 page surfaces.
+
+All data and login sessions are created inside Django's disposable test DB.
+Never point this suite at jobiew.ir or production PostgreSQL.
+Run only with CI's explicit synthetic browser smoke gate.
+"""
+import os
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import quote
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings
+from django.urls import reverse
+
+from companies.models import Company
+from criteria_v2.registry import axes_for
+from experiences.models import PublicExperience
+
+
+@override_settings(DEBUG=True)
+class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
+    @classmethod
+    def setUpClass(cls):
+        if (os.environ.get('JOBIEW_BROWSER_SYNTHETIC_CI', '0') != '1'
+                or os.environ.get('WI_DB_ENGINE') != 'sqlite'):
+            raise RuntimeError('Browser smoke requires explicit synthetic SQLite CI only')
+        super().setUpClass()
+
+    def setUp(self):
+        self.staff = get_user_model().objects.create_superuser(
+            username='browser-v224-staff', email='v224@example.test',
+            password='synthetic-test-only',
+        )
+        self.company = Company.objects.create(
+            id='browser-preview-v224',
+            display_name='شرکت آزمایشی مرورگر',
+            source_name='synthetic',
+            source_url='https://example.test/browser-v224-company',
+        )
+        for kind in ('work', 'interview'):
+            PublicExperience.objects.create(
+                company=self.company, source_kind=kind,
+                title='BROWSER_PRIVATE_SOURCE_TITLE',
+                body='BROWSER_PRIVATE_SOURCE_BODY',
+                source_url='https://example.test/browser-v224-'+kind,
+                content_sha256=('a' if kind == 'work' else 'b') * 64,
+            )
+        self.client.force_login(self.staff)
+        self.session_cookie = self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        self.flags = {
+            'JOBIEW_HOMEPAGE_PREVIEW_ENABLED': '1',
+            'JOBIEW_HOME_V210_PREVIEW_ENABLED': '1',
+            'JOBIEW_COMPANY_V210_PREVIEW_ENABLED': '1',
+            'JOBIEW_VOTE_V216_PREVIEW_ENABLED': '1',
+            'JOBIEW_SIX_VOTING_WRITE_ENABLED': '0',
+            'JOBIEW_IDENTITY_VOTE_PROVIDER_ENABLED': '0',
+            'JOBIEW_IDENTITY_TRUSTED_PROVIDERS': '',
+            'JOBIEW_DUAL6_PUBLICATION_ENABLED': '0',
+            'JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED': '0',
+        }
+
+    @contextmanager
+    def browser_page(self, width, height):
+        # Lazy import: production and all ordinary Django/CI test runs do
+        # not depend on Playwright or bundled browser executables.
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch(headless=True, args=['--no-sandbox'])
+            context = browser.new_context(
+                viewport={'width': width, 'height': height},
+                locale='fa-IR', color_scheme='light',
+            )
+            context.add_cookies([{
+                'name': settings.SESSION_COOKIE_NAME,
+                'value': self.session_cookie,
+                'url': self.live_server_url,
+            }])
+            # No call to external map/CDN providers from CI synthetic views.
+            context.route('https://**/*', lambda route: route.abort())
+            page = context.new_page()
+            try:
+                yield page
+            finally:
+                context.close()
+                browser.close()
+
+    def open_page(self, page, path, *, screenshot_name):
+        response = page.goto(self.live_server_url + path, wait_until='load')
+        self.assertIsNotNone(response)
+        self.assertEqual(response.status, 200, path)
+        page.wait_for_load_state('domcontentloaded')
+        body = page.locator('body').inner_text()
+        self.assertNotIn('BROWSER_PRIVATE_SOURCE_BODY', body)
+        self.assertNotIn('BROWSER_PRIVATE_SOURCE_TITLE', body)
+        directory = Path(os.environ.get(
+            'JOBIEW_BROWSER_SCREENSHOT_DIR', '/tmp/jobiew-v224-browser-ci'))
+        directory.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(directory / (screenshot_name + '.png')),
+                        full_page=True, animations='disabled')
+        return body
+
+    def test_real_chromium_desktop_navigation_filters_and_vote_preview(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ, self.flags):
+            with self.browser_page(1280, 850) as page:
+                failures = []
+                page.on('pageerror', lambda err: failures.append(str(err)))
+                self.open_page(page, reverse('home-v210-preview'),
+                               screenshot_name='home-desktop')
+                self.assertEqual(page.locator('#list article.company').count(), 1)
+                page.locator('#open').click()
+                self.assertEqual(page.locator('#drawer').get_attribute('aria-modal'), 'true')
+                self.assertEqual(page.locator('#open').get_attribute('aria-expanded'), 'true')
+                selectors = page.locator('#filter-form select[data-axis-index]')
+                self.assertEqual(selectors.count(), 6)
+                selectors.first.select_option('8')
+                self.assertEqual(page.locator('#filter-six-shapes circle').count(), 1)
+                page.keyboard.press('Escape')
+                self.assertEqual(page.locator('#open').get_attribute('aria-expanded'), 'false')
+                page.locator('#open').click()
+                page.locator('#filter-form button.apply').click()
+                self.assertIn('min_', page.url)
+                self.assertEqual(page.locator('#list article.company').count(), 0)
+                self.assertIn('شرکتی با این جست', page.locator('#list').inner_text())
+
+                profile = reverse('company-v210-preview', args=[self.company.pk])
+                self.open_page(page, profile, screenshot_name='profile-desktop')
+                self.assertEqual(page.locator('.profile-axes li').count(), 12)
+                self.assertEqual(page.locator('#profile-job-family').count(), 1)
+                page.locator('#profile-job-family').focus()
+                self.assertNotEqual(
+                    page.locator('#profile-job-family').evaluate(
+                        '(element) => getComputedStyle(element).outlineStyle'),
+                    'none', 'Keyboard focus must remain visible in the profile')
+                page.locator('#profile-job-family').select_option('tech_product_data')
+                page.locator('.profile-job-family button[type="submit"]').click()
+                self.assertIn('family=tech_product_data', page.url)
+                self.assertEqual(page.locator('.profile-axes li').count(), 12)
+
+                vote = reverse('vote-v216-preview', args=[self.company.pk])
+                self.open_page(page, vote, screenshot_name='vote-desktop')
+                self.assertEqual(page.locator('[data-preview-score]').count(), 6)
+                self.assertTrue(page.locator('.action-row button[disabled]').is_disabled())
+                self.assertEqual(page.locator('#vote-chart-values circle').count(), 0)
+                page.locator('[data-preview-score]').first.select_option('8')
+                self.assertEqual(page.locator('#vote-chart-values circle').count(), 1)
+                self.assertRegex(page.locator('#preview-count').inner_text(), '[۱1]')
+                self.assertIn('رأی واقعی دریافت یا ذخیره نمی‌کند',
+                              page.locator('body').inner_text())
+
+                compare = reverse('company-compare') + '?c=' + quote(self.company.pk)
+                self.open_page(page, compare, screenshot_name='compare-desktop')
+                self.assertEqual(page.locator('.matrix-wrap tbody tr').count(), 6)
+                self.assertEqual(failures, [], '\n'.join(failures))
+
+    def test_mobile_real_chromium_no_horizontal_document_overflow(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ, self.flags):
+            with self.browser_page(390, 844) as page:
+                destinations = [
+                    ('home', reverse('home-v210-preview')),
+                    ('profile', reverse('company-v210-preview',
+                                        args=[self.company.pk])),
+                    ('vote', reverse('vote-v216-preview',
+                                     args=[self.company.pk])),
+                    ('compare', reverse('company-compare') + '?c=' +
+                     quote(self.company.pk)),
+                ]
+                for name, path in destinations:
+                    with self.subTest(name=name):
+                        self.open_page(page, path, screenshot_name=name+'-mobile')
+                        overflow = page.evaluate('''() => ({
+                            total: document.documentElement.scrollWidth,
+                            viewport: window.innerWidth,
+                        })''')
+                        self.assertLessEqual(
+                            overflow['total'], overflow['viewport'] + 3,
+                            f'{name}: {overflow}',
+                        )
+                self.assertEqual(page.locator('meta[name="viewport"]').count(), 1)
+
+    def test_mobile_synthetic_history_table_scrolls_locally_without_body_overflow(self):
+        """Exercise the chart+min-width table when a released numeric point exists.
+
+        The real data gate is independently unit-tested; only this disposable
+        browser run substitutes a numeric fixture, never a production view.
+        """
+        from datetime import datetime, timezone as utc_timezone
+        from unittest.mock import patch
+        fake = {
+            'work': {
+                'axis_labels': [a.label for a in axes_for('work')],
+                'points': [{
+                    'captured_at': datetime(2026, 11, 29, 6, tzinfo=utc_timezone.utc),
+                    'average': 7.5,
+                    'coverage_count': 2,
+                    'axes': [{
+                        'label': a.label,
+                        'score': 7.5 if i == 0 else None,
+                        'count': 2 if i == 0 else 0,
+                        'sufficiency': 'partial' if i == 0 else 'insufficient',
+                    } for i, a in enumerate(axes_for('work'))],
+                }],
+            },
+            'interview': {
+                'axis_labels': [a.label for a in axes_for('interview')],
+                'points': [],
+            },
+        }
+        with (patch.dict(os.environ, self.flags),
+              patch('companies.profile_v210.staff_observed_history', return_value=fake)):
+            with self.browser_page(390, 844) as page:
+                self.open_page(
+                    page, reverse('company-v210-preview', args=[self.company.pk]),
+                    screenshot_name='profile-history-synthetic-mobile')
+                self.assertEqual(page.locator(
+                    '.observed-history-table tbody tr').count(), 1)
+                page.locator('#observed-history-work circle').first.wait_for()
+                self.assertGreaterEqual(page.locator(
+                    '#observed-history-work circle').count(), 1)
+                self.assertLessEqual(
+                    page.evaluate('document.documentElement.scrollWidth'), 393)

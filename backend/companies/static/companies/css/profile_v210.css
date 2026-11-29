@@ -3044,3 +3044,22 @@ a.company-summary-score:focus-visible{outline:3px solid var(--teal);outline-offs
 .company-v210 .observed-history-table th,.company-v210 .observed-history-table td{border-bottom:1px solid #e2ebf0;padding:8px 10px;white-space:nowrap}
 .company-v210 .observed-history-table thead th{color:#07577d;background:#f5fafd;font-weight:700}
 .company-v210 .observed-history-table tbody tr:hover{background:#f6fafc}
+
+/* v224 Chromium mobile fix: 3 header actions + logo were wider than 390px.
+ * Keep tap targets readable by wrapping rather than clipping/scroll-hiding. */
+@media(max-width:700px){
+.company-v210 .top{height:auto;min-height:64px;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 13px;position:relative}
+.company-v210 .top .brand{flex:0 0 auto;min-width:0}
+.company-v210 .top .actions{width:100%;min-width:0;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px}
+.company-v210 .top .actions .btn{min-width:0;flex:1 1 145px;max-width:100%;white-space:normal;text-align:center;overflow-wrap:anywhere;line-height:1.6;padding:9px 11px}
+.company-v210 .top .actions .btn:first-child{display:none}
+}
+
+/* v224 accessibility: override legacy prototype's global outline:none.
+ * Keyboard users must be able to locate focus in the new private profile. */
+.company-v210 a:focus-visible,.company-v210 button:focus-visible,
+.company-v210 input:focus-visible,.company-v210 select:focus-visible,
+.company-v210 [tabindex]:focus-visible{
+ outline:3px solid #087d89;
+ outline-offset:3px;
+}
