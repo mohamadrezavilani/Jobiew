@@ -130,6 +130,11 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 self.open_page(page, profile, screenshot_name='profile-desktop')
                 self.assertEqual(page.locator('.profile-axes li').count(), 12)
                 self.assertEqual(page.locator('#profile-job-family').count(), 1)
+                page.locator('#profile-job-family').focus()
+                self.assertNotEqual(
+                    page.locator('#profile-job-family').evaluate(
+                        '(element) => getComputedStyle(element).outlineStyle'),
+                    'none', 'Keyboard focus must remain visible in the profile')
                 page.locator('#profile-job-family').select_option('tech_product_data')
                 page.locator('.profile-job-family button[type="submit"]').click()
                 self.assertIn('family=tech_product_data', page.url)
