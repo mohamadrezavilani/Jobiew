@@ -87,7 +87,7 @@ class CompanyProfileV210Tests(TestCase):
         self.assertEqual(response.context['work']['average'], None)
         self.assertEqual(response.context['interview']['average'], None)
         self.assertNotContains(response, 'company-location-dialog')
-        self.assertContains(response, 'هنوز سری زمانی قابل‌اتکایی')
+        self.assertContains(response, 'هنوز مشاهدهٔ تاریخی قابل‌اتکایی')
         self.assertIn('noindex', response['X-Robots-Tag'])
         self.assertIn('no-store', response['Cache-Control'])
 
