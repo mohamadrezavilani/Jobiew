@@ -104,3 +104,36 @@ class SixVotePostgresRaceV218Tests(TransactionTestCase):
         self.assertIn(active.revision.company_id,
                       [company.pk for company in self.companies])
         self.assertEqual(active.revision.user_id, self.user.pk)
+
+
+    def test_cross_account_same_key_race_is_generic_denial_not_database_error(self):
+        other = get_user_model().objects.create_user(username='vote-race-v243-other')
+        IdentityVerification.objects.create(user=other, status='verified',
+            provider='ci-verified-test-issuer', checked_at=timezone.now()-timedelta(days=1),
+            subject_digest='b'*64)
+        barrier = Barrier(2)
+        def submit(user_pk, company_id):
+            close_old_connections()
+            try:
+                user = get_user_model().objects.get(pk=user_pk)
+                barrier.wait(timeout=20)
+                try:
+                    cast_six_vote(user=user, company_id=company_id, source_kind='work',
+                        scores=self.work_scores, idempotency_key='shared-key-v243-0001')
+                    return 'accepted'
+                except VoteDenied:
+                    return 'rejected'
+            finally:
+                connections.close_all()
+        with patch.dict('os.environ', {
+            'JOBIEW_SIX_VOTING_WRITE_ENABLED':'1',
+            'JOBIEW_IDENTITY_VOTE_PROVIDER_ENABLED':'1',
+            'JOBIEW_IDENTITY_TRUSTED_PROVIDERS':'ci-verified-test-issuer',
+        }), ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(submit, self.user.pk, self.companies[0].pk),
+                    pool.submit(submit, other.pk, self.companies[1].pk)]
+            self.assertEqual(sorted(j.result(timeout=45) for j in jobs), ['accepted','rejected'])
+        self.assertEqual(VoteRevision.objects.count(), 1)
+        self.assertEqual(ActiveVote.objects.count(), 1)
+        active = ActiveVote.objects.select_related('revision').get()
+        self.assertEqual(active.user_id, active.revision.user_id)
