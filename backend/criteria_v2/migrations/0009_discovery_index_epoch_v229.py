@@ -1,6 +1,6 @@
 """Non-public indexed scores. Every PostgreSQL input write revokes its epoch.
 
-This migration creates EMPTY read-model tables. It does not backfill stories,
+This migration creates EMPTY read-model tables. PostgreSQL\ntriggers are installed ONLY outside the production database named jobiew. It does not backfill stories,
 scores, approvals or snapshots and never enables the index in public traffic.
 Triggers fire on each statement, so raw SQL/bulk updates cannot leave a
 previously ready projection silently authoritative.
@@ -30,8 +30,12 @@ def initialize_version(apps, schema_editor):
 
 
 def install_triggers(apps, schema_editor):
-    if schema_editor.connection.vendor != 'postgresql':
-        return  # SQLite stays on the live-only path; never use this index.
+    if (schema_editor.connection.vendor != 'postgresql'
+            or schema_editor.connection.settings_dict.get('NAME') == 'jobiew'):
+        # The first pilot is staging-only. Do NOT impose the global epoch
+        # write lock on the limited production VPS merely by running migrate.
+        # A future audited production rollout needs its own explicit migration.
+        return
     schema_editor.execute("""
         CREATE FUNCTION jobiew_discovery_dirty_v229() RETURNS trigger
         LANGUAGE plpgsql AS $$
@@ -53,7 +57,8 @@ def install_triggers(apps, schema_editor):
 
 
 def remove_triggers(apps, schema_editor):
-    if schema_editor.connection.vendor != 'postgresql':
+    if (schema_editor.connection.vendor != 'postgresql'
+            or schema_editor.connection.settings_dict.get('NAME') == 'jobiew'):
         return
     for index, table in enumerate(DIRTY_TABLES, 1):
         schema_editor.execute(
