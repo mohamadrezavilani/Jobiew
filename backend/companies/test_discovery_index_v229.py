@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase, SimpleTestCase
 from django.test.client import RequestFactory
+from django.urls import reverse
 
 from companies.discovery_index_v229 import (
     SCOPES_PER_COMPANY, StaleDiscoveryIndex, build_index_batch,
@@ -244,6 +245,30 @@ class DiscoveryEpochPostgresV229Tests(TestCase):
                 indexed_discovery_page(
                     qs, request, kind='work', family=None,
                     minimums={}, coverage='all', sort='ai_score')
+
+    def test_staff_preview_uses_sql_index_before_unfiltered_score_sort_cap(self):
+        """Integration: rendered page must not secretly rescan all rights."""
+        with patch.dict('os.environ', {
+            **self.flags(),
+            'JOBIEW_HOME_V210_PREVIEW_ENABLED':'1',
+            'JOBIEW_HOMEPAGE_PREVIEW_ENABLED':'1',
+        }):
+            build = build_index_batch(limit=5, apply=True)
+            self.assertTrue(build['ready'])
+            self.client.force_login(self.staff)
+            with (patch('companies.discovery_v211.MAX_FULL_AI_SORT', 1),
+                  patch('companies.discovery_v211._public_ai_scores',
+                        side_effect=AssertionError('Live full scan must be bypassed'))):
+                response = self.client.get(reverse('home-v210-preview'), {
+                    'sort':'ai_score',
+                })
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context['page'].paginator.count, 2)
+            self.assertIn('projection_generation', response.context)
+            self.assertEqual(len(response.context['cards']), 2)
+            self.assertTrue(all(not card['ai']['available']
+                                for card in response.context['cards']))
+            self.assertIn('no-store', response['Cache-Control'])
 
     def test_no_live_index_on_production_name_or_missing_read_switch(self):
         with patch.dict('os.environ', self.flags()):
