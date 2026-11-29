@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import TestCase, SimpleTestCase
+from django.test import TestCase, SimpleTestCase, override_settings
 from django.test.client import RequestFactory
 from django.urls import reverse
 
@@ -80,6 +80,7 @@ class IndexedSourceContractV229Tests(SimpleTestCase):
                 projection_values(source, 'work')
 
 
+@override_settings(DEBUG=True)
 class DiscoveryEpochPostgresV229Tests(TestCase):
     @classmethod
     def setUpTestData(cls):
