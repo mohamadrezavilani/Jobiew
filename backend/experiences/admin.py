@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.forms import ModelForm
 from django.urls import reverse
 from django.utils.html import format_html
 from .models import ExperienceReviewEvent, PublicExperience, ExperienceJobFamilyEvent
@@ -58,9 +59,31 @@ class ExperienceReviewEventAdmin(admin.ModelAdmin):
         return False
 
 
+class ExperienceJobFamilyDecisionForm(ModelForm):
+    """Populate immutable provenance before the ModelForm model-clean phase.
+
+    Admin validates its ModelForm *before* save_model(), so setting these
+    fields only in save_model() causes every normal add to be rejected.
+    The model still locks/rechecks the current source during save.
+    """
+    class Meta:
+        model = ExperienceJobFamilyEvent
+        fields = ('experience', 'family', 'reason')
+
+    def clean(self):
+        data = super().clean()
+        experience = data.get('experience')
+        if experience is not None:
+            self.instance.experience = experience
+            self.instance.source_content_sha256 = experience.content_sha256
+            self.instance.job_title_sha256 = job_title_digest(experience.job_title)
+        return data
+
+
 @admin.register(ExperienceJobFamilyEvent)
 class ExperienceJobFamilyEventAdmin(admin.ModelAdmin):
     """One-step manual assignment, never silently guessed from a job title."""
+    form = ExperienceJobFamilyDecisionForm
     list_display = ('experience', 'family', 'version', 'reviewer', 'created_at')
     list_filter = ('family', 'created_at')
     search_fields = ('experience__job_title', 'experience__company__display_name',
