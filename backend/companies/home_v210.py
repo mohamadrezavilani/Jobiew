@@ -9,6 +9,8 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import render
+from django.urls import reverse
+from django.views.decorators.http import require_safe
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -54,10 +56,27 @@ def preview(request):
         raise Http404('New homepage preview disabled')
     # Reuse all pre-existing staging-host, HTTPS and staff permission gates.
     authorize_home_preview(request)
+    return render_design(request, private=True)
+
+
+@never_cache
+@require_safe
+def public_design(request):
+    from .public_design_v236 import public_design_enabled
+    if not public_design_enabled():
+        raise Http404('Public design disabled')
+    return render_design(request, private=False)
+
+
+def render_design(request, *, private):
     try:
         context = discovery_context(request)
     except InvalidDiscoveryFilter as error:
-        return HttpResponseBadRequest(str(error))
+        if private:
+            return HttpResponseBadRequest(str(error))
+        # A bounded live scan may decline an overly broad filter. Never show
+        # incomplete results as complete; offer a real link to restart.
+        return apply_homepage_headers(render(request, 'companies/discovery_unavailable_v236.html', status=400), private=False)
     cards = []
     for company in context['page'].object_list:
         # discovery_context already verified all current eligible AI scores:
@@ -75,8 +94,9 @@ def preview(request):
             'polygon': polygon,
             'points': points,
         })
-    context.update({'cards': cards,
-                    'profile_preview_enabled': os.environ.get('JOBIEW_COMPANY_V210_PREVIEW_ENABLED', '0') == '1'})
+    context.update({'cards': cards, 'private_preview': private,
+                    'home_action': reverse('home-v210-preview' if private else 'company-index'),
+                    'profile_preview_enabled': private and os.environ.get('JOBIEW_COMPANY_V210_PREVIEW_ENABLED', '0') == '1'})
     response = render(request, 'companies/home_v210.html', context)
     generation = context.get('projection_generation')
     if generation is not None:
@@ -89,4 +109,4 @@ def preview(request):
             verify_index_generation(generation)
         except StaleDiscoveryIndex:
             return HttpResponseBadRequest('Indexed results changed; retry')
-    return apply_homepage_headers(response, private=True)
+    return apply_homepage_headers(response, private=private)

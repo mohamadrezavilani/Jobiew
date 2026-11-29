@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="description" content="پیش‌نمایش خصوصی صفحهٔ اصلی آیندهٔ جابیو؛ شرکت‌های واقعی، مکان‌های تأییدشده و فقط امتیازهای منتشرشده.">
-<title>پیش‌نمایش خصوصی نسخهٔ جدید جابیو</title>
+<meta name="description" content="کشف شرکت‌ها؛ مکان‌های تأییدشده و فقط امتیازهای منتشرشده.">
+<title>{% if private_preview %}پیش‌نمایش خصوصی نسخهٔ جدید جابیو{% else %}جابیو | کشف و مقایسهٔ شرکت‌ها{% endif %}</title>
 <link rel="icon" type="image/svg+xml" href="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}">
 <link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
 <link rel="stylesheet" href="{% static 'companies/css/home_v210.css' %}">
@@ -20,16 +20,16 @@
  <nav aria-label="راهبری اصلی"><b class="nav-active" aria-current="page">کشف شرکت‌ها</b>
  <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
  <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a></nav>
- <div class="actions"><a class="btn" href="{% url 'company-index' %}">صفحهٔ فعلی</a><a class="btn primary" href="{% url 'evaluation-guide' %}#rating">راهنمای ثبت امتیاز</a><a class="btn" href="{% url 'company-compare' %}?kind={{ mode }}{% if job_family %}&amp;family={{ job_family|urlencode }}{% endif %}">مقایسهٔ شرکت‌ها</a></div>
+ <div class="actions">{% if private_preview %}<a class="btn" href="{% url 'company-index' %}">صفحهٔ فعلی</a>{% else %}<a class="btn" href="{% url 'company-directory' %}">فهرست شرکت‌ها</a>{% endif %}<a class="btn primary" href="{% url 'evaluation-guide' %}#rating">راهنمای ثبت امتیاز</a><a class="btn" href="{% url 'company-compare' %}?kind={{ mode }}{% if job_family %}&amp;family={{ job_family|urlencode }}{% endif %}">مقایسهٔ شرکت‌ها</a></div>
 </header>
-<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی جدید با داده‌های واقعی؛ فقط امتیازهای دارای تصمیم انتشار نمایش داده می‌شوند. فیلترهای شش‌محوری فقط در این پیش‌نمایش فعال‌اند؛ رأی مستقیم کاربران هنوز فعال نیست.</p>
+{% if private_preview %}<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی جدید با داده‌های واقعی؛ فقط امتیازهای دارای تصمیم انتشار نمایش داده می‌شوند. رأی مستقیم کاربران هنوز فعال نیست.</p>{% else %}<p class="prototype-alert" role="status">فقط امتیازهای دارای تصمیم انتشار نمایش داده می‌شوند. رأی مستقیم کاربران هنوز فعال نیست.</p>{% endif %}
 <main id="main-content">
  <section class="intro">
   <div class="intro-identity"><img class="intro-mark" src="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}" alt="" width="62" height="71">
    <div><h1><span class="intro-brand-name">جاب<span class="intro-brand-ending">یو</span>؛</span> شناخت بهتر، انتخاب آگاهانه‌تر</h1>
    <p>شرکت‌های ثبت‌شده را از نظر تجربهٔ کاری یا مصاحبه جست‌وجو کن؛ نتیجه‌ها فقط بر پایهٔ دادهٔ قابل‌نمایش هستند.</p></div>
   </div>
-  <form method="get" action="{% url 'home-v210-preview' %}" role="search">
+  <form method="get" action="{{ home_action }}" role="search">
     <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="sort" value="{{ sort }}">
      <input type="hidden" name="coverage" value="{{ coverage }}">
      {% if job_family %}<input type="hidden" name="family" value="{{ job_family }}">{% endif %}
@@ -48,7 +48,7 @@
    </div>
    <p class="evaluation-context-note" id="evaluation-context-note">{% if mode == 'work' %}تجربه‌های کاری{% else %}تجربه‌های مصاحبه{% endif %} و امتیازهای قابل نمایش</p>
    <div class="workspace-heading-actions">
-    <form method="get" action="{% url 'home-v210-preview' %}" class="discovery-tools">
+    <form method="get" action="{{ home_action }}" class="discovery-tools">
      <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="mode" value="{{ mode }}">
       <input type="hidden" name="coverage" value="{{ coverage }}">
       {% if job_family %}<input type="hidden" name="family" value="{{ job_family }}">{% endif %}
@@ -84,7 +84,7 @@
     <div class="list" id="list">
      {% for item in cards %}
      <article class="company" data-company-id="{{ item.company.pk }}">
-      <a class="company-name-link" href="{% if profile_preview_enabled %}{% url 'company-v210-preview' item.company.pk %}{% if job_family %}?family={{ job_family|urlencode }}{% endif %}{% else %}{% url 'company-detail' item.company.pk %}{% endif %}">
+      <a class="company-name-link" href="{% if profile_preview_enabled %}{% url 'company-v210-preview' item.company.pk %}{% if job_family %}?family={{ job_family|urlencode }}{% endif %}{% else %}{% url 'company-detail' item.company.pk %}{% if not private_preview and job_family %}?family={{ job_family|urlencode }}{% endif %}{% endif %}">
        <span class="logo" aria-hidden="true">{{ item.company.display_name|slice:':1' }}</span>
        <span><span class="cname">{{ item.company.display_name }}</span><small class="axis-data-count">{{ item.company.experience_count }} تجربهٔ {% if mode == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست در کل شرکت</small></span>
       </a>
@@ -145,11 +145,11 @@
 <div class="footer-brand"><a href="{% url 'company-index' %}"><img src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="126" height="40"></a><p>شناخت بهتر، انتخاب آگاهانه‌تر</p><p class="footer-description">شناخت و مقایسه شرکت‌ها با توجه به میزان اطلاعات و محدودیت‌های آن.</p></div>
 <div class="footer-group"><h2>دربارهٔ جابیو</h2><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div>
 <div class="footer-group"><h2>راهنما و شفافیت</h2><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'company-map' %}">منابع نقشه</a></div>
-</div><div class="footer-bottom">© جابیو · این نسخه صرفاً پیش‌نمایش خصوصی طراحی است.</div></footer>
+</div><div class="footer-bottom">© جابیو{% if private_preview %} · پیش‌نمایش خصوصی طراحی{% endif %}</div></footer>
 <div id="scrim" class="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="filter-title" inert>
   <div class="dhead"><div><h2 id="filter-title">فیلتر شرکت‌ها</h2><p>جست‌وجو و فیلترهای فعلیِ قابل‌اتکا</p></div><button class="close" id="close" type="button" aria-label="بستن فیلترها">×</button></div>
-  <form method="get" action="{% url 'home-v210-preview' %}" class="dcontent filter-form" id="filter-form">
+  <form method="get" action="{{ home_action }}" class="dcontent filter-form" id="filter-form">
     <input type="hidden" name="mode" value="{{ mode }}">
     <input type="hidden" name="sort" value="{{ sort }}">
     <label for="filter-query">نام شرکت<input id="filter-query" type="search" name="q" value="{{ q }}" maxlength="100"></label>

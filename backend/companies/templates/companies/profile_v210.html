@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="description" content="پیش‌نمایش خصوصی پروفایل شرکت {{ company.display_name }} در جابیو؛ فقط امتیازهای شش‌معیاری منتشرشده.">
-<title>{{ company.display_name }} | پیش‌نمایش نسخهٔ جدید جابیو</title>
+<meta name="description" content="پروفایل شرکت {{ company.display_name }} در جابیو؛ فقط امتیازهای شش‌معیاری منتشرشده.">
+<title>{{ company.display_name }} | {% if private_preview %}پیش‌نمایش نسخهٔ جدید جابیو{% else %}جابیو{% endif %}</title>
 <link rel="icon" type="image/svg+xml" href="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}">
 <link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
 <link rel="stylesheet" href="{% static 'companies/css/profile_v210.css' %}">
 <script defer src="{% static 'companies/js/profile_v210.js' %}"></script>
-<script defer src="{% static 'companies/js/staff_history_v222.js' %}"></script>
+{% if private_preview %}<script defer src="{% static 'companies/js/staff_history_v222.js' %}"></script>{% endif %}
 <script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
 </head>
 <body class="company-v210">
@@ -19,8 +19,8 @@
  <a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">کشف شرکت‌ها</a>
  <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
  <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a>
-</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}">پروفایل فعلی شرکت</a><a class="btn" href="{% url 'company-compare' %}?c={{ company.pk|urlencode }}{% if selected_family %}&amp;family={{ selected_family|urlencode }}{% endif %}">مقایسهٔ این شرکت</a>{% if vote_preview_enabled %}<a class="btn" href="{% url 'vote-v216-preview' company.pk %}?kind=work">پیش‌نمایش فرم امتیازدهی</a>{% endif %}</div></header>
-<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی؛ اطلاعات شرکت و نمره‌ها فقط از دیتابیس و تصمیم‌های انتشار فعلی می‌آیند. نمونه‌های ساختگی وارد این صفحه نمی‌شوند.</p>
+</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}?tab=ai">{% if private_preview %}پروفایل فعلی شرکت{% else %}نمای قبلی ارزیابی{% endif %}</a>{% if not private_preview %}<a class="btn" href="{% url 'company-detail' company.pk %}?tab=work">فهرست تجربه‌های کاری</a><a class="btn" href="{% url 'company-detail' company.pk %}?tab=interview">فهرست تجربه‌های مصاحبه</a>{% endif %}<a class="btn" href="{% url 'company-compare' %}?c={{ company.pk|urlencode }}{% if selected_family %}&amp;family={{ selected_family|urlencode }}{% endif %}">مقایسهٔ این شرکت</a>{% if vote_preview_enabled %}<a class="btn" href="{% url 'vote-v216-preview' company.pk %}?kind=work">پیش‌نمایش فرم امتیازدهی</a>{% endif %}</div></header>
+{% if private_preview %}<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی؛ اطلاعات شرکت و نمره‌ها فقط از دیتابیس و تصمیم‌های انتشار فعلی می‌آیند. نمونه‌های ساختگی وارد این صفحه نمی‌شوند.</p>{% endif %}
 <main id="main-content">
 <nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">شرکت‌ها</a> / <span>{{ company.display_name }}</span></nav>
 <section class="company-hero" aria-labelledby="company-name">
@@ -43,7 +43,7 @@
   {% if verified_location %}<span>مکان دفتر دارای تأیید</span>{% else %}<span>مکان دفتر هنوز قابل نمایش نیست</span>{% endif %}
  </div>
  <section class="profile-job-family" aria-label="فیلتر حوزهٔ شغلی">
-   <form method="get" action="{% url 'company-v210-preview' company.pk %}">
+   <form method="get" action="{{ profile_action }}">
     <label for="profile-job-family">حوزهٔ شغلی تجربهٔ کاری
       <select id="profile-job-family" name="family">
        <option value="">همهٔ شرایط کاری</option>
@@ -105,7 +105,7 @@
       <span class="axis-score">{% if axis.score != None %}{{ axis.score }} / ۱۰{% else %}—{% endif %}</span></summary>
       <p>{{ axis.description }}</p>
       {% if axis.sufficiency == 'partial' %}<p class="profile-axis-limited">این امتیاز بر اساس تعداد محدودی تجربه محاسبه شده و ممکن است نمایندهٔ تجربهٔ عمومی کارکنان یا داوطلبان شرکت نباشد.</p>{% elif axis.sufficiency == 'insufficient' %}<p>اطلاعاتی برای ارزیابی این بُعد وجود ندارد.</p>{% endif %}
-      <p>منبع: تحلیل متن‌ها؛ توزیع نمره‌های مستقیم کاربران در این پیش‌نمایش فعال نیست.</p></details></li>
+      <p>منبع: تحلیل متن‌ها؛ توزیع نمره‌های مستقیم کاربران هنوز فعال نیست.</p></details></li>
      {% endfor %}
     </ul>
    </div>
@@ -132,7 +132,7 @@
   </footer>
  </section>
  {% endfor %}
- {{ observed_history|json_script:"staff-history-json-v222" }}
+ {% if private_preview %}{{ observed_history|json_script:"staff-history-json-v222" }}{% endif %}
 </section>
 <section class="data-guide" aria-labelledby="data-guide-heading">
  <div class="data-guide-heading"><h2 id="data-guide-heading">این اطلاعات را چطور بخوانیم؟</h2><p>راهنمای امتیازها، پراکندگی تجربه‌ها و خواندن روند تغییرات.</p></div>
@@ -143,12 +143,12 @@
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M12 3v18M4 7.5l16 9M4 16.5l16-9"/></svg><h3>نمره و تعداد تجربه را با هم ببین</h3></div><p>نمره‌ها از ۱ تا ۱۰ هستند؛ نمرهٔ بالاتر به معنی ارزیابی مثبت‌تر است، در نمودار شش‌محوری، رنگ وضعیت کفایت اطلاعات را نشان می‌دهد؛ در نمودار روند، هر رنگ معرف یک پارامتر است و حلقهٔ کهربایی دور نقطه‌ها، کمتر از ۶ تجربه را مشخص می‌کند. تعداد تجربهٔ هر بُعد و هر منبع را جدا بررسی کن. کار و مصاحبه مستقل‌اند و شرایط حوزه‌های شغلی یا تیم‌های یک شرکت هم می‌تواند متفاوت باشد.</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 20h16M6 16V9h3v7M11 16V4h3v12M16 16v-5h3v5"/></svg><h3>توزیع نمره‌ها چه می‌گوید؟</h3></div><p>میانگین یکسان می‌تواند پشت دو مجموعهٔ متفاوت از نمره‌ها باشد. در جزئیات هر بُعدِ نمودار شش‌محوری، توزیع نمره‌های مستقیم کاربران را در سه بازهٔ ۱ تا ۴، ۵ تا ۷ و ۸ تا ۱۰ ببین. عدد هر بازه، تعداد تجربه‌هاست؛ این توزیع مربوط به امتیاز کاربران است، نه برآورد AI.</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4v16h16M5 15l5-6 4 3 6-8"/><circle cx="10" cy="9" r="2"/><circle cx="14" cy="12" r="2"/></svg><h3>هر نقطهٔ زمانی، پس از ثبت تاریخچه، چه خواهد بود؟</h3></div><p>هر نقطه، نمرهٔ به‌روزشده در زمان ثبت یک تغییر را نشان می‌دهد؛ مثلاً پس از ثبت امتیاز جدید یا کشف و تحلیل یک تجربه. تاریخ روی محور، زمان به‌روزرسانی اطلاعات است و لزوماً تاریخ وقوع تجربه نیست. فاصلهٔ نقاط متناسب با فاصلهٔ زمانی آن‌هاست؛ خط بین نقاط فقط تغییرات ثبت‌شده را به هم وصل می‌کند.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#fff"/></svg><h3>چطور روندها را دنبال کنم؟</h3></div><p>با تیک‌های زیر نمودار، پارامترهای موردنظرت را روشن یا خاموش کن؛ رنگ هر خط با راهنمای همان پارامتر یکسان است. برای دیدن تاریخ ثبت مشاهده، نمره و تعداد تجربه روی یک نقطه کلیک کن. علت تغییر در snapshot فعلی ثبت نشده و نمایش داده نمی‌شود. در این پیش‌نمایش فقط منبع تحلیل متن‌ها فعال است. پس از فعال‌شدن منبع کاربران، مقایسهٔ دو منبع نیز ارائه خواهد شد.</p></article>
+  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#fff"/></svg><h3>چطور روندها را دنبال کنم؟</h3></div><p>با تیک‌های زیر نمودار، پارامترهای موردنظرت را روشن یا خاموش کن؛ رنگ هر خط با راهنمای همان پارامتر یکسان است. برای دیدن تاریخ ثبت مشاهده، نمره و تعداد تجربه روی یک نقطه کلیک کن. علت تغییر در snapshot فعلی ثبت نشده و نمایش داده نمی‌شود. در حال حاضر فقط منبع تحلیل متن‌ها فعال است. پس از فعال‌شدن منبع کاربران، مقایسهٔ دو منبع نیز ارائه خواهد شد.</p></article>
   <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6"/><circle cx="12" cy="7" r=".8" fill="currentColor"/></svg><h3>تغییر نمره، تغییر قطعی شرکت نیست</h3></div><p>بالا یا پایین رفتن نمره ممکن است با ثبت تجربه‌های تازه، تغییر ترکیب حوزه‌های شغلی یا به‌روزرسانی تحلیل متن‌ها اتفاق بیفتد. برای مقایسه، حوزه، پارامتر و منبع یکسان را دنبال کن و تعداد تجربه‌های هر نقطه را هم ببین. روندها نشانه‌ای برای بررسی‌اند؛ به‌تنهایی علت تغییر یا بهتر و بدتر شدن قطعی شرایط شرکت را ثابت نمی‌کنند.</p></article>
  </div>
 </section>
 </main>
-<footer class="profile-footer"><div><a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">کشف شرکت‌ها</a><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div><p>پیش‌نمایش خصوصی نسخهٔ جدید · اعداد فقط از خروجی‌های دارای اجازهٔ انتشار می‌آیند.</p></footer>
+<footer class="profile-footer"><div><a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">کشف شرکت‌ها</a><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div><p>{% if private_preview %}پیش‌نمایش خصوصی نسخهٔ جدید · {% endif %}اعداد فقط از خروجی‌های دارای اجازهٔ انتشار می‌آیند.</p></footer>
 {% if verified_location %}
 <dialog id="company-location-dialog" aria-label="موقعیت تأییدشدهٔ شرکت">
  <h2>{{ company.display_name }} — مکان تأییدشده</h2><p>مکان دفتر بر اساس مدرک بررسی‌شده، بدون مختصات فرضی نمایش داده می‌شود.</p>

@@ -17,6 +17,10 @@ from criteria_v2.publication_state_v231 import (
 
 
 def home_or_directory(request):
+    from .public_design_v236 import public_design_enabled
+    if public_design_enabled():
+        from .home_v210 import public_design
+        return public_design(request)
     # Evaluated per-request for a reversible flag; default is the existing view.
     if os.environ.get('JOBIEW_HOMEPAGE_PUBLIC_ENABLED', '0') != '1':
         return company_views.index(request)
