@@ -208,6 +208,13 @@ class CriteriaCompanyReleaseEvent(models.Model):
 
     class Meta:
         ordering = ('-created_at', '-pk')
+        # Every public card and advanced filter reads the latest decision,
+        # including a newer HOLD. A partial 'published-only' index would be
+        # incorrect because it could resurrect a superseded release.
+        indexes = [
+            models.Index(fields=['company', '-created_at', '-id'],
+                         name='wi_release_company_latest'),
+        ]
 
     def clean(self):
         super().clean()
