@@ -126,3 +126,34 @@ class StagingGateV228Tests(SimpleTestCase):
         self.assertNotIn('stage.example.test', text)
         self.assertNotIn('jobiew_stage', text)
         self.assertNotIn('synthetic-only', text.lower())
+
+
+    def test_optional_index_audit_fails_closed_before_catalog_on_unsafe_config(self):
+        with (patch.dict('os.environ', self.env()),
+              patch('companies.management.commands.check_isolated_staging_v228.connection',
+                    self.fake_db(name='jobiew')),
+              patch('companies.homepage_preview_v219.connection',
+                    self.fake_db(name='jobiew')),
+              patch('companies.management.commands.check_isolated_staging_v228.index_trigger_catalog_ok') as catalog):
+            report = staging_guard_report(inspect_index=True)
+        catalog.assert_not_called()
+        self.assertFalse(report['ready_for_index_preview'])
+        self.assertIsNone(report['index_triggers_ok'])
+
+    def test_optional_index_audit_requires_triggers_and_current_generation(self):
+        for triggers, generation, expected in ((False, 7, False), (True, None, False), (True, 0, True)):
+            with (self.subTest(triggers=triggers, generation=generation),
+                  patch.dict('os.environ', self.env()),
+                  patch('companies.management.commands.check_isolated_staging_v228.connection', self.fake_db()),
+                  patch('companies.homepage_preview_v219.connection', self.fake_db()),
+                  patch('companies.management.commands.check_isolated_staging_v228.MigrationRecorder') as rec,
+                  patch('companies.management.commands.check_isolated_staging_v228.index_trigger_catalog_ok',
+                        return_value=triggers),
+                  patch('companies.discovery_index_v229.current_index_generation',
+                        return_value=generation) as current):
+                rec.return_value.applied_migrations.return_value = set(REQUIRED_MIGRATIONS)
+                report = staging_guard_report(inspect_index=True)
+            self.assertEqual(report['ready_for_index_preview'], expected)
+            self.assertFalse(report['ready_for_public_cutover'])
+            if not triggers:
+                current.assert_not_called()

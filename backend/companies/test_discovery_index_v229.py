@@ -314,3 +314,17 @@ class DiscoveryEpochPostgresV229Tests(TestCase):
                 self.assertIsNone(current_index_generation())
         self.assertFalse(CriteriaDiscoveryIndexRow.objects.filter(
             source__has_key='secret').exists())
+
+
+    def test_staging_catalog_detects_disabled_invalidation_trigger(self):
+        from companies.management.commands.check_isolated_staging_v228 import index_trigger_catalog_ok
+        self.assertTrue(index_trigger_catalog_ok())
+        # Test DB only. DDL is transactional; restore explicitly as well.
+        with connection.cursor() as cursor:
+            cursor.execute('ALTER TABLE companies_company DISABLE TRIGGER jb_disc_dirty_v229_01')
+        try:
+            self.assertFalse(index_trigger_catalog_ok())
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute('ALTER TABLE companies_company ENABLE TRIGGER jb_disc_dirty_v229_01')
+        self.assertTrue(index_trigger_catalog_ok())
