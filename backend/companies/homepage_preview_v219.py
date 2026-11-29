@@ -36,6 +36,7 @@ def isolated_staging_ai_preview_allowed():
         and database_name == expected_staging_db
         and os.environ.get('JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED', '0') == '1'
         and os.environ.get('JOBIEW_HOMEPAGE_STAGING_ENABLED', '0') == '1'
+        and os.environ.get('JOBIEW_HOMEPAGE_PREVIEW_ENABLED', '0') == '1'
         and os.environ.get('JOBIEW_DUAL6_PUBLICATION_ENABLED', '0') == '1'
         and os.environ.get('JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED', '0') == '1'
         and os.environ.get('JOBIEW_COMPANY_RELEASE_ONLY_ENABLED', '0') == '1'
