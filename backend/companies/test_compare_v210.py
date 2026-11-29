@@ -122,3 +122,39 @@ class CompanyComparisonV210Tests(TestCase):
                          [self.companies[1].pk])
         self.assertIn('c=', r.context['options'][0]['add_url'])
         self.assertIn('q=', r.context['options'][0]['add_url'])
+
+
+    def test_work_family_scope_is_shared_and_preserved_by_navigation(self):
+        from urllib.parse import parse_qs, urlsplit
+        from companies.public_scorecard_v210 import blank_source
+        first, second = (c.pk for c in self.companies[:2])
+        family = 'tech_product_data'
+        def scorecard(company, kind, *, family=None):
+            return {'sources': {'ai': blank_source(kind)}}
+        with patch('companies.compare_v210.public_scorecard', side_effect=scorecard) as lookup:
+            response = self.client.get(self.url(first, second) + '&family=' + family + '&q=آزمون')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['family'], family)
+        self.assertEqual([call.kwargs['family'] for call in lookup.call_args_list], [family, family])
+        self.assertEqual([call.args[1] for call in lookup.call_args_list], ['work', 'work'])
+        for link in (response.context['selected'][0]['remove_url'],
+                     response.context['choose_work_url'],
+                     response.context['options'][0]['add_url']):
+            query = parse_qs(urlsplit(link).query)
+            self.assertEqual(query['family'], [family])
+            self.assertEqual(query['q'], ['آزمون'])
+        interview = self.client.get(response.context['choose_interview_url'])
+        self.assertEqual(interview.status_code, 200)
+        self.assertIsNone(interview.context['family'])
+        self.assertNotContains(interview, 'comparison-family-select')
+        self.assertEqual(len(interview.context['selected']), 2)
+
+    def test_invalid_family_is_rejected_before_any_score_lookup(self):
+        first = self.companies[0].pk
+        with patch('companies.compare_v210.public_scorecard') as lookup:
+            for query in ('&family=unknown', '&family=wrong',
+                          '&family=tech_product_data&family=customer_support'):
+                self.assertEqual(self.client.get(self.url(first) + query).status_code, 400)
+            self.assertEqual(self.client.get(self.url(first, kind='interview') +
+                             '&family=tech_product_data').status_code, 400)
+            lookup.assert_not_called()

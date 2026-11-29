@@ -24,6 +24,20 @@
     <a href="{{ choose_interview_url }}"{% if mode == 'interview' %} aria-current="page" class="selected"{% endif %}>شرایط مصاحبه</a>
   </div>
  </div>
+ {% if mode == 'work' %}
+ <form action="{% url 'company-compare' %}" method="get" class="comparison-family">
+  <input type="hidden" name="kind" value="work">
+  {% for entry in selected %}<input type="hidden" name="c" value="{{ entry.company.pk }}">{% endfor %}
+  {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+  <label for="comparison-family-select">حوزهٔ شغلی مشترک برای همهٔ شرکت‌ها</label>
+  <select id="comparison-family-select" name="family">
+   <option value="">کل شرکت</option>
+   {% for option in family_options %}<option value="{{ option.0 }}"{% if family == option.0 %} selected{% endif %}>{{ option.1 }}</option>{% endfor %}
+  </select>
+  <button type="submit">اعمال حوزه</button>
+  <p>فقط تجربه‌های کاری با دسته‌بندی انسانی معتبر در حوزهٔ انتخابی محاسبه می‌شوند؛ دادهٔ ناموجود جایگزین نمی‌شود.</p>
+ </form>
+ {% endif %}
  <section class="panel" aria-label="شرکت‌های انتخاب‌شده">
   <h2>شرکت‌های انتخاب‌شده <small>({{ selected|length }} از ۳)</small></h2>
   <div class="selected-list">
@@ -43,7 +57,8 @@
  {% if selected %}
  <section class="panel score-panel" aria-labelledby="comparison-heading">
   <h2 id="comparison-heading">مقایسهٔ شش معیار {% if mode == 'work' %}شرایط کاری{% else %}مصاحبه{% endif %}</h2>
-  <p class="hint">عدد بالاتر به معنی تجربهٔ مطلوب‌تر در همان معیار است. «اطلاعات ناقص» یعنی ۱ تا ۵ متن مرتبط، و «کافی» یعنی دست‌کم ۶ متن مرتبط. اعداد برآورد مبتنی بر تجربه‌ها هستند، نه رتبه‌بندی قطعی شرکت‌ها.</p>
+  {% if family_label %}<p class="comparison-scope">حوزهٔ مقایسه: {{ family_label }}</p>{% endif %}
+  <p class="hint">عدد بالاتر به معنی تجربهٔ مطلوب‌تر در همان معیار است. در قاعدهٔ اولیهٔ جابیو، «اطلاعات ناقص» یعنی ۱ تا ۵ متن مرتبط، و «کافی» یعنی دست‌کم ۶ متن مرتبط؛ وضعیت نمایش از قرارداد دادهٔ هر ارزیابی می‌آید. اعداد برآورد مبتنی بر تجربه‌ها هستند، نه رتبه‌بندی قطعی شرکت‌ها.</p>
   <div class="matrix-wrap"><table>
    <thead><tr><th scope="col">معیار ارزیابی</th>
     {% for entry in selected %}<th scope="col">{{ entry.company.display_name }}</th>{% endfor %}
@@ -70,6 +85,7 @@
   {% if has_slots %}
    <form action="{% url 'company-compare' %}" method="get" class="search-form" role="search">
     <input type="hidden" name="kind" value="{{ mode }}">
+    {% if family %}<input type="hidden" name="family" value="{{ family }}">{% endif %}
     {% for entry in selected %}<input type="hidden" name="c" value="{{ entry.company.pk }}">{% endfor %}
     <label for="company-query">جست‌وجوی نام شرکت</label>
     <input id="company-query" type="search" name="q" maxlength="100" value="{{ search }}" placeholder="نام شرکت را وارد کن">
