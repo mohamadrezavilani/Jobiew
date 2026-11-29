@@ -8,7 +8,8 @@ import os
 import re
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from companies.models import Company
@@ -86,8 +87,8 @@ def cast_six_vote(*, user, company_id, source_kind, scores,
     valid_scores = validate_six_scores(source_kind, scores, family=job_family)
     User = get_user_model()
     # Lock first, before checking replay, cooldown or inserting a revision.
-    user = User._default_manager.select_for_update().get(pk=user.pk)
-    if not user.is_active:
+    user = User._default_manager.select_for_update().filter(pk=user.pk).first()
+    if user is None or not user.is_active:
         raise VoteDenied('Account is inactive')
     now = timezone.now()
     _trusted_identity(user, now)
@@ -101,7 +102,7 @@ def cast_six_vote(*, user, company_id, source_kind, scores,
             raise VoteDenied('Idempotency conflict')
         return previous, True
     try:
-        company = Company.objects.get(pk=company_id)
+        company = Company.objects.select_for_update().get(pk=company_id)
     except Company.DoesNotExist:
         raise VoteDenied('Voting not available for the selected company') from None
     if (not company.vote_enabled or company.identity_status != 'verified'
@@ -109,17 +110,26 @@ def cast_six_vote(*, user, company_id, source_kind, scores,
         raise VoteDenied('Company is not eligible for voting')
     active = (ActiveVote.objects.select_for_update()
               .select_related('revision').filter(user=user).first())
+    if active and active.revision.user_id != user.pk:
+        raise VoteDenied('Invalid active vote state')
     if active and now < after_three_calendar_months(active.revision.issued_at):
         raise VoteDenied('Voting change locked for three calendar months')
-    revision = VoteRevision.objects.create(
-        user=user, company=company, scores=valid_scores,
-        criteria_version=SIX_VERSION, source_kind=source_kind,
-        job_family=job_family or '', issued_at=now,
-        idempotency_key=idempotency_key,
-    )
-    if active is None:
-        ActiveVote.objects.create(user=user, revision=revision)
-    else:
-        active.revision = revision
-        active.save(update_fields=['revision'])
+    try:
+        # Different users lock different rows. Their globally unique request
+        # keys can still race. A savepoint rolls back both writes and avoids
+        # exposing SQL/constraint details or leaving an orphan revision.
+        with transaction.atomic():
+            revision = VoteRevision.objects.create(
+                user=user, company=company, scores=valid_scores,
+                criteria_version=SIX_VERSION, source_kind=source_kind,
+                job_family=job_family or '', issued_at=now,
+                idempotency_key=idempotency_key,
+            )
+            if active is None:
+                ActiveVote.objects.create(user=user, revision=revision)
+            else:
+                active.revision = revision
+                active.save(update_fields=['revision'])
+    except (IntegrityError, ValidationError):
+        raise VoteDenied('Vote could not be accepted') from None
     return revision, False
