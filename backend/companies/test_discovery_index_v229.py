@@ -110,16 +110,16 @@ class DiscoveryEpochPostgresV229Tests(TestCase):
             'JOBIEW_DISCOVERY_INDEX_V229_ENABLED':'1',
         }
 
-    def test_disabled_index_does_not_serialize_ordinary_production_writes(self):
-        """Idle index triggers must not write global epoch on source updates."""
+    def test_global_trigger_tracks_mutations_even_before_first_build(self):
+        """A source write racing a freshly started build must not be missed."""
         state = CriteriaDiscoveryIndexState.objects.get(singleton=1)
         CriteriaDiscoveryIndexState.objects.filter(singleton=1).update(
             building_generation=None, ready_generation=None)
         previous = CriteriaDiscoveryIndexState.objects.get(singleton=1)
         Company.objects.filter(pk=self.company1.pk).update(
-            display_name='تغییر آزمایشی بدون ایندکس فعال')
+            display_name='تغییر آزمایشی پیش از شروع ساخت')
         afterwards = CriteriaDiscoveryIndexState.objects.get(singleton=1)
-        self.assertEqual(afterwards.generation, previous.generation)
+        self.assertGreater(afterwards.generation, previous.generation)
         self.assertIsNone(afterwards.ready_generation)
 
     def test_company_and_rights_inputs_revokes_ready_on_raw_orm_update(self):
