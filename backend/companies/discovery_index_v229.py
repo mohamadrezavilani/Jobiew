@@ -94,13 +94,18 @@ def projection_values(source, kind):
     if type(coverage) is not int or coverage < 0:
         raise ValueError('INDEX_INVALID_COVERAGE')
     available = any(score is not None for score in scores)
-    if bool(source.get('available')) != available or (not available and coverage):
+    if (type(source.get('available')) is not bool
+            or bool(source.get('available')) != available
+            or (not available and coverage)
+            or (available and coverage == 0)):
         raise ValueError('INDEX_AVAILABILITY_MISMATCH')
     full = all(score is not None for score in scores)
     sufficient = full and all(row['sufficiency'] == 'sufficient'
                               for row in clean_axes)
-    if (bool(source.get('full_coverage')) != full or
-            bool(source.get('all_sufficient')) != sufficient):
+    if (type(source.get('full_coverage')) is not bool
+            or type(source.get('all_sufficient')) is not bool
+            or source['full_coverage'] != full
+            or source['all_sufficient'] != sufficient):
         raise ValueError('INDEX_COVERAGE_MISMATCH')
     scored = [score for score in scores if score is not None]
     average = ((sum(scored) / len(scored)).quantize(
@@ -132,6 +137,14 @@ def build_index_batch(*, limit=1, apply=False):
         raise ValueError('Invalid bounded build size')
     if connection.vendor != 'postgresql':
         raise ValueError('Index requires PostgreSQL trigger invalidation')
+    # During this pilot, never modify/read-index the real production DB,
+    # even if an operator accidentally enables the builder switch there.
+    database = str(connection.settings_dict.get('NAME') or '')
+    expected_stage = os.environ.get('JOBIEW_STAGING_DB_NAME', '')
+    if (database in ('', 'jobiew') or expected_stage in ('', 'jobiew')
+            or database != expected_stage
+            or os.environ.get('JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED') != '1'):
+        raise ValueError('INDEX_BUILD_REQUIRES_ISOLATED_STAGING_DATABASE')
     if not release_flags_enabled():
         raise ValueError('Released AI gate is disabled')
     if apply and os.environ.get('JOBIEW_DISCOVERY_INDEX_BUILD_V229_ENABLED', '0') != '1':
@@ -201,8 +214,12 @@ def build_index_batch(*, limit=1, apply=False):
 
 def current_index_generation():
     """None until a fully built PostgreSQL-only index is genuinely current."""
+    database = str(connection.settings_dict.get('NAME') or '')
+    stage = os.environ.get('JOBIEW_STAGING_DB_NAME', '')
     if (os.environ.get('JOBIEW_DISCOVERY_INDEX_V229_ENABLED', '0') != '1'
             or connection.vendor != 'postgresql'
+            or stage in ('', 'jobiew') or database != stage
+            or os.environ.get('JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED') != '1'
             or not release_flags_enabled()):
         return None
     try:
