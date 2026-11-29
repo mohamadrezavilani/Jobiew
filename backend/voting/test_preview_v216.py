@@ -64,7 +64,7 @@ class VotePreviewV216Tests(TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'فقط پیش‌نمایش خصوصی رابط کاربری')
             self.assertContains(response, 'disabled aria-disabled="true"')
-            self.assertContains(response, 'بدون امتیاز', count=6)
+            self.assertContains(response, 'selected>بدون امتیاز</option>', count=6)
             self.assertEqual(response.content.decode().count('data-preview-score="'), 6)
             for axis in axes_for(kind):
                 self.assertContains(response, axis.label)
