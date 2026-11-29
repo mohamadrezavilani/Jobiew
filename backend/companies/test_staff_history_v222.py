@@ -174,7 +174,7 @@ class StaffObservedHistoryV222Tests(TestCase):
                 rendered = self.client.get(url)
         self.assertEqual(rendered.status_code, 200)
         self.assertContains(rendered, 'observed-history-work')
-        self.assertContains(rendered, '۷' if False else '7', count=None)
+        self.assertEqual(len(rendered.context['observed_history']['work']['points']), 1)
         self.assertContains(rendered, 'مشاهدات واقعی شرایط کاری')
         self.assertContains(rendered, 'staff-history-json-v222')
         self.assertNotContains(rendered, 'PRIVATE_REVOKED_BODY')
