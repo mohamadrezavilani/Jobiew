@@ -29,8 +29,12 @@ def isolated_staging_ai_preview_allowed():
     production database named jobiew.
     """
     database_name = str(connection.settings_dict.get('NAME') or '')
+    expected_staging_db = os.environ.get('JOBIEW_STAGING_DB_NAME', '')
     return (
-        os.environ.get('JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED', '0') == '1'
+        connection.vendor == 'postgresql'
+        and expected_staging_db not in ('', 'jobiew')
+        and database_name == expected_staging_db
+        and os.environ.get('JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED', '0') == '1'
         and os.environ.get('JOBIEW_HOMEPAGE_STAGING_ENABLED', '0') == '1'
         and os.environ.get('JOBIEW_DUAL6_PUBLICATION_ENABLED', '0') == '1'
         and os.environ.get('JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED', '0') == '1'
