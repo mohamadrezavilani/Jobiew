@@ -24,8 +24,9 @@ from experiences.models import PublicExperience
 class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
     @classmethod
     def setUpClass(cls):
-        if os.environ.get('JOBIEW_BROWSER_SYNTHETIC_CI', '0') != '1':
-            raise RuntimeError('Browser smoke must run in explicitly enabled synthetic CI only')
+        if (os.environ.get('JOBIEW_BROWSER_SYNTHETIC_CI', '0') != '1'
+                or os.environ.get('WI_DB_ENGINE') != 'sqlite'):
+            raise RuntimeError('Browser smoke requires explicit synthetic SQLite CI only')
         super().setUpClass()
 
     def setUp(self):
@@ -141,7 +142,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 self.assertEqual(page.locator('#vote-chart-values circle').count(), 0)
                 page.locator('[data-preview-score]').first.select_option('8')
                 self.assertEqual(page.locator('#vote-chart-values circle').count(), 1)
-                self.assertIn('1', page.locator('#preview-count').inner_text())
+                self.assertRegex(page.locator('#preview-count').inner_text(), '[۱1]')
                 self.assertIn('رأی واقعی دریافت یا ذخیره نمی‌کند',
                               page.locator('body').inner_text())
 
