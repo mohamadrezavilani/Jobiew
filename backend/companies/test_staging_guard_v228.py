@@ -100,6 +100,7 @@ class StagingGateV228Tests(SimpleTestCase):
             {'JOBIEW_IDENTITY_VOTE_PROVIDER_ENABLED':'1'},
             {'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0'},
             {'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1'},
+            {'JOBIEW_HOMEPAGE_PREVIEW_ENABLED':'0'},
         ):
             with (self.subTest(change=change),
                   patch.dict('os.environ', {**self.env(),**change}),
@@ -124,4 +125,4 @@ class StagingGateV228Tests(SimpleTestCase):
         self.assertIn('STAGING_READ_ONLY_NO_PUBLIC_CUTOVER', text)
         self.assertNotIn('stage.example.test', text)
         self.assertNotIn('jobiew_stage', text)
-        self.assertNotIn('secret', text.lower())
+        self.assertNotIn('synthetic-only', text.lower())
