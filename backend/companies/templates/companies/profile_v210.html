@@ -64,64 +64,63 @@
   <span class="unavailable" aria-disabled="true">مقایسهٔ دو منبع: پس از فعال‌سازی امتیاز کاربران</span>
  </div>
 </section>
-<section class="hero-analysis" id="evaluation" aria-label="ارزیابی مستقل شرایط کار و مصاحبه">
- <div class="profile-pair">
+<section class="hero-analysis reference-profile-v227" id="evaluation" aria-label="ارزیابی مستقل شرایط کار و مصاحبه">
  {% for scope in scopes %}
- <section class="profile-panel" aria-labelledby="scope-{{ scope.kind }}">
-  <h2 id="scope-{{ scope.kind }}">{{ scope.label }}</h2>
-  <p>{{ scope.count }} متن {% if scope.kind == 'work' %}تجربهٔ کاری{% else %}تجربهٔ مصاحبه{% endif %} قابل فهرست{% if selected_family and scope.kind == 'work' %} در حوزهٔ شغلی انتخابی{% endif %} · محورهای دارای امتیاز فقط از تحلیل منتشرشده</p>
-  {% if scope.ai.available %}
-  <div class="profile-chart-row">
-   <svg viewBox="0 0 160 160" role="img" aria-label="نمودار شش‌محوری امتیازهای منتشرشدهٔ {{ scope.label }}؛ محور بدون داده فاقد نقطه است">
-    <polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#cbd8df" stroke-width="2"/>
-    <polygon points="80,52.5 103.8,66.25 103.8,93.75 80,107.5 56.2,93.75 56.2,66.25" fill="none" stroke="#e4ebee"/>
-    {% if scope.polygon %}<polygon points="{{ scope.polygon }}" fill="#21a6a044" stroke="#077e88" stroke-width="3"/>{% endif %}
-    {% for p in scope.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4.5" fill="{% if p.sufficiency == 'sufficient' %}#21a6a0{% else %}#d99a37{% endif %}"><title>{{ p.label }}: {{ p.score }} از ۱۰</title></circle>{% endfor %}
-   </svg>
-   <div><div class="profile-score">{{ scope.average }} از ۱۰</div>
-    <p>میانگین محورهای دارای داده؛ نه امتیاز قطعی شرکت</p>
-    <p>{% if scope.ai.full_coverage %}هر شش محور دارای امتیازند{% else %}برخی محورها اطلاعات قابل ارزیابی ندارند{% endif %}</p>
+ <section class="profile-panel reference-scope" aria-labelledby="scope-{{ scope.kind }}">
+  <header class="reference-scope-header">
+   <h2 id="scope-{{ scope.kind }}">{{ scope.label }}</h2>
+   <p>{{ scope.count }} متن {% if scope.kind == 'work' %}تجربهٔ کاری{% else %}تجربهٔ مصاحبه{% endif %} قابل فهرست{% if selected_family and scope.kind == 'work' %} در حوزهٔ شغلی انتخابی{% endif %}؛ فقط امتیازهای دارای مجوز انتشار</p>
+   <p class="reference-source-note">تحلیل متن‌ها فعال است فقط وقتی شواهد مجاز وجود داشته باشد؛ امتیاز مستقیم کاربران پس از احراز هویت واقعی ارائه می‌شود.</p>
+  </header>
+  <div class="reference-scope-panels">
+   <div class="reference-score-card">
+    <h3>امتیاز {{ scope.label }} <span class="reference-source-label">تحلیل متن‌ها</span></h3>
+    {% if scope.ai.available %}
+    <div class="reference-radar" aria-label="امتیازهای شش‌محوری؛ برای جزئیات و وضعیت کفایت به جدول کنار نمودار مراجعه کنید">
+     <svg class="reference-radar-svg" viewBox="0 0 160 160" role="img" aria-label="نمودار شش‌محوری امتیازهای منتشرشدهٔ {{ scope.label }}؛ نبود داده با امتیاز صفر اشتباه نمی‌شود">
+      <polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#cbd8df" stroke-width="1.5"/>
+      <polygon points="80,52.5 103.8,66.25 103.8,93.75 80,107.5 56.2,93.75 56.2,66.25" fill="none" stroke="#e4ebee"/>
+      {% for p in scope.points %}<path d="M80 80 L{{ p.x }} {{ p.y }}" fill="none" stroke="#d7e5e9" stroke-width=".65"/>{% endfor %}
+      {% if scope.polygon %}<polygon points="{{ scope.polygon }}" fill="#21a6a033" stroke="#077e88" stroke-width="2.1"/>{% endif %}
+      {% for p in scope.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="3" fill="{% if p.sufficiency == 'sufficient' %}#168c91{% else %}#d99a37{% endif %}"><title>{{ p.label }}: {{ p.score }} از ۱۰؛ {% if p.sufficiency == 'sufficient' %}اطلاعات کافی{% else %}اطلاعات ناقص{% endif %}</title></circle>{% endfor %}
+     </svg>
+     <div class="reference-radar-summary"><span>میانگین محورهای دارای داده</span>
+       <strong>{{ scope.average }}<small> / ۱۰</small></strong>
+       <span>{% if scope.ai.full_coverage %}هر شش محور دارای داده‌اند{% else %}برخی محورها فاقد داده‌اند{% endif %}</span>
+     </div>
+    </div>
+    {% else %}
+    <p class="profile-no-data">برای این نوع تجربه هنوز امتیاز قابل انتشار وجود ندارد. نبود اطلاعات به معنی امتیاز صفر یا وضعیت نامناسب شرکت نیست.</p>
+    {% endif %}
+    <ul class="profile-axes" aria-label="جزئیات شش معیار {{ scope.label }}">
+     {% for axis in scope.axes %}
+     <li><div><strong>{{ axis.label }}</strong><small>{% if axis.sufficiency == 'sufficient' %}اطلاعات کافی{% elif axis.sufficiency == 'partial' %}اطلاعات ناقص{% else %}بدون داده{% endif %} · {{ axis.count }} متن مرتبط</small><small>{{ axis.description }}</small></div>
+      <span class="axis-score">{% if axis.score != None %}{{ axis.score }} / ۱۰{% else %}—{% endif %}</span></li>
+     {% endfor %}
+    </ul>
+   </div>
+   <div class="reference-trend-card observed-history">
+    <h3>روند امتیازهای {{ scope.label }}</h3>
+    {% if scope.history.points %}
+     <p>نقاط واقعیِ ثبت مشاهده در مجوز انتشار فعلی؛ زمان ثبت snapshot با زمان وقوع تجربه یکسان نیست. میانگین فقط از محورهای دارای دادهٔ AI محاسبه می‌شود.</p>
+     <svg id="observed-history-{{ scope.kind }}" class="observed-history-chart" viewBox="0 0 660 190" role="img" aria-label="روند واقعی امتیازهای {{ scope.label }}؛ جدول پایین مقادیر دقیق را نشان می‌دهد"></svg>
+     <div class="observed-history-scroll">
+      <table class="observed-history-table"><caption>زمان و مقدار مشاهدات واقعی {{ scope.label }}</caption>
+       <thead><tr><th scope="col">زمان ثبت مشاهده</th><th scope="col">میانگین محورهای دارای امتیاز</th><th scope="col">تعداد متن دارای امتیاز</th></tr></thead>
+       <tbody>{% for point in scope.history.points %}<tr><td>{{ point.captured_at|date:"Y/m/d H:i" }}</td><td>{{ point.average }} از ۱۰</td><td>{{ point.coverage_count }}</td></tr>{% endfor %}</tbody>
+      </table>
+     </div>
+    {% else %}
+     <p class="reference-trend-empty">هنوز سری زمانی معتبر و قابل انتشار برای این بخش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای زمان واقعی مشاهده قرار نمی‌دهیم.</p>
+    {% endif %}
    </div>
   </div>
-  {% else %}
-   <div class="profile-no-data">برای این نوع تجربه هیچ امتیاز قابل انتشار وجود ندارد. نبود داده به معنی امتیاز صفر یا وضعیت نامناسب شرکت نیست.</div>
-  {% endif %}
-  <ul class="profile-axes" aria-label="جزئیات شش معیار">
-   {% for axis in scope.axes %}
-    <li><div><strong>{{ axis.label }}</strong><small>{{ axis.description }}</small><small>{% if axis.sufficiency == 'sufficient' %}اطلاعات کافی{% elif axis.sufficiency == 'partial' %}اطلاعات ناقص{% else %}بدون داده{% endif %} · {{ axis.count }} متن مرتبط با این محور</small></div>
-    <span class="axis-score">{% if axis.score != None %}{{ axis.score }} / ۱۰{% else %}—{% endif %}</span></li>
-   {% endfor %}
-  </ul>
+  <footer class="reference-scope-footer">
+   <p>امتیازهای کاربران و تحلیل متن‌ها دو منبع مستقل هستند و با هم ترکیب نمی‌شوند. کافی بودن داده، تضمین نمایندگی تمام کارکنان شرکت نیست.</p>
+  </footer>
  </section>
  {% endfor %}
- </div>
- <div class="profile-static-note" aria-label="تاریخچهٔ مشاهدات خصوصی ثبت‌شده">
-  <section class="observed-history">
-   <h2>روند امتیازهای شرایط کاری</h2>
-   {% if observed_history.work.points %}
-    <p>فقط مشاهده‌های واقعیِ همین دورهٔ انتشار شرکت نمایش داده می‌شوند؛ زمان هر نقطه، زمان ثبت snapshot است، نه تاریخ وقوع تجربه. نمودار، میانگین سادهٔ محورهای دارای امتیاز AI را نشان می‌دهد.</p>
-    <svg id="observed-history-work" class="observed-history-chart" viewBox="0 0 660 190" role="img" aria-label="میانگین امتیازهای تحلیل متن‌های کاری در تاریخ‌های ثبت‌شده؛ جدول پایین مقادیر دقیق را نشان می‌دهد"></svg>
-    <div class="observed-history-scroll"><table class="observed-history-table"><caption>مشاهدات واقعی شرایط کاری، فقط در مجوز انتشار فعلی</caption><thead><tr><th scope="col">زمان ثبت مشاهده</th><th scope="col">میانگین محورهای دارای امتیاز</th><th scope="col">تعداد متن دارای امتیاز</th></tr></thead><tbody>
-    {% for point in observed_history.work.points %}<tr><td>{{ point.captured_at|date:"Y/m/d H:i" }}</td><td>{{ point.average }} از ۱۰</td><td>{{ point.coverage_count }}</td></tr>{% endfor %}
-    </tbody></table></div>
-   {% else %}
-    <p>هنوز سری زمانی قابل‌اتکایی برای این نمایش ثبت نشده است. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای تاریخ وقوع تجربه قرار نمی‌دهیم.</p>
-   {% endif %}
-  </section>
-  <section class="observed-history">
-   <h2>روند امتیازهای مصاحبه</h2>
-   {% if observed_history.interview.points %}
-    <p>زمان ثبت مشاهدهٔ امتیازهای منتشرشدهٔ مصاحبه نمایش داده می‌شود؛ این تاریخ لزوماً زمان مصاحبه نیست. منبع AI و رأی مستقیم کاربران جدا هستند.</p>
-    <svg id="observed-history-interview" class="observed-history-chart" viewBox="0 0 660 190" role="img" aria-label="میانگین امتیازهای تحلیل متن‌های مصاحبه؛ جدول پایین مقادیر دقیق را نشان می‌دهد"></svg>
-    <div class="observed-history-scroll"><table class="observed-history-table"><caption>مشاهدات واقعی مصاحبه، فقط در مجوز انتشار فعلی</caption><thead><tr><th scope="col">زمان ثبت مشاهده</th><th scope="col">میانگین محورهای دارای امتیاز</th><th scope="col">تعداد متن دارای امتیاز</th></tr></thead><tbody>
-    {% for point in observed_history.interview.points %}<tr><td>{{ point.captured_at|date:"Y/m/d H:i" }}</td><td>{{ point.average }} از ۱۰</td><td>{{ point.coverage_count }}</td></tr>{% endfor %}
-    </tbody></table></div>
-   {% else %}
-    <p>با ثبت تغییرات واقعیِ منتشرشده، نمودار روند اضافه می‌شود. هیچ دادهٔ تاریخی ساختگی نمایش داده نمی‌شود.</p>
-   {% endif %}
-  </section>
-  {{ observed_history|json_script:"staff-history-json-v222" }}
- </div>
+ {{ observed_history|json_script:"staff-history-json-v222" }}
 </section>
 <section class="data-guide" aria-labelledby="data-guide-heading">
  <div class="data-guide-heading"><h2 id="data-guide-heading">این اطلاعات را چطور بخوانیم؟</h2><p>راهنمای امتیازها، پراکندگی تجربه‌ها و خواندن روند تغییرات.</p></div>
