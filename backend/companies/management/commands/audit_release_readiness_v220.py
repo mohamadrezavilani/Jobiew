@@ -28,6 +28,8 @@ from voting.identity_digest_v219 import identity_fingerprint_ready
 REQUIRED_MIGRATIONS = (
     ('experiences', '0003_experiencejobfamilyevent'),
     ('criteria_v2', '0007_criteriapublicscoresnapshot_v212'),
+    ('criteria_v2', '0008_release_latest_decision_idx_v226'),
+    ('criteria_v2', '0009_discovery_index_epoch_v229'),
     ('voting', '0002_verified_six_votes_v213'),
 )
 
@@ -42,6 +44,7 @@ def collect_release_readiness(*, live_sample=0):
     all_schema_present = all(schema.values())
     flags = {
         'dual6_publication': release_flags_enabled(),
+        'public_design_v236_requested': os.environ.get('JOBIEW_PUBLIC_DESIGN_V236_ENABLED') == '1',
         'private_preview_enabled': (
             os.environ.get('JOBIEW_HOMEPAGE_PREVIEW_ENABLED') == '1'),
         'six_vote_write_requested': (
