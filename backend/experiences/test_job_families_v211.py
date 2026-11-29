@@ -112,3 +112,38 @@ class JobFamilyAuditV211Tests(TestCase):
         self.assertFalse(site.has_change_permission(request, obj))
         self.assertFalse(site.has_delete_permission(request, obj))
         self.assertEqual(current_family_experience_ids(self.company, 'tech_product_data'), {self.work.pk})
+
+    def test_real_admin_add_form_completes_without_manual_sha_fields(self):
+        """End-to-end admin POST, not merely a direct save_model() call."""
+        from django.urls import reverse
+        self.client.force_login(self.staff)
+        url = reverse('admin:experiences_experiencejobfamilyevent_add')
+        payload = {
+            'experience': str(self.work.pk),
+            'family': 'tech_product_data',
+            'reason': 'بازبین از عنوان و زمینهٔ واقعی تجربه، دسته‌بندی را تأیید کرده است.',
+            '_save': 'ذخیره',
+        }
+        response = self.client.post(url, payload)
+        self.assertEqual(response.status_code, 302, response.content.decode('utf8')[:1500])
+        event = ExperienceJobFamilyEvent.objects.get()
+        self.assertEqual(event.reviewer, self.staff)
+        self.assertEqual(event.source_content_sha256, self.work.content_sha256)
+        self.assertEqual(event.job_title_sha256, job_title_digest(self.work.job_title))
+        self.assertEqual(event.family, 'tech_product_data')
+
+    def test_real_admin_add_form_rejects_interview_without_partial_write(self):
+        from django.urls import reverse
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            reverse('admin:experiences_experiencejobfamilyevent_add'),
+            {
+                'experience': str(self.interview.pk),
+                'family': 'tech_product_data',
+                'reason': 'بازبین این دسته‌بندی را بررسی کرده اما نوع تجربه مصاحبه است.',
+                '_save': 'ذخیره',
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Interview experiences cannot be assigned work families.')
+        self.assertFalse(ExperienceJobFamilyEvent.objects.exists())
