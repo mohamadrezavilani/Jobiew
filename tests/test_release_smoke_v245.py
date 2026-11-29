@@ -1,0 +1,67 @@
+"""Offline unit coverage of the post-deploy read-only smoke, no network."""
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+
+spec=importlib.util.spec_from_file_location('smoke_v245',Path(__file__).resolve().parents[1]/'scripts'/'smoke_public_v245.py')
+smoke=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(smoke)
+
+
+class ReleaseSmokeV245Tests(unittest.TestCase):
+    def fake(self, origin, path):
+        if path.startswith('/internal/') or path.endswith('/vote/'):
+            return 404,{},b''
+        headers={'Content-Type':'text/html','Cache-Control':'private, no-store'}
+        if path=='/':
+            body=b'class="home-v210"'
+        elif path.startswith('/compare/'):
+            body=b'class="compare-v210"'
+        elif path.startswith('/companies/'):
+            body=b'class="company-v210"'
+        elif path=='/evaluation-guide/':
+            body=b'evaluation_guide_v210.js'
+        elif path=='/how-it-works/':
+            body=b'how_it_works_v210.js'
+        elif path=='/api/locations.geojson':
+            body=b'{"type":"FeatureCollection","features":[]}'
+        elif path.startswith('/api/companies/'):
+            body=json.dumps({'user_voting_available':False,'sources':{
+                'ai':{'axes':[{}]*6},'users':{'available':False,'axes':[{}]*6}}}).encode()
+        elif path.startswith('/static/'):
+            headers={'Content-Type':'text/css' if path.endswith('.css') else 'application/javascript'}
+            body=b'asset'
+        else:
+            return 404,{},b''
+        return 200,headers,body
+
+    def test_pass_has_no_origin_company_or_acceptance_claim(self):
+        report=smoke.run('https://example.test','private-id',reader=self.fake)
+        self.assertTrue(report['http_smoke_passed'])
+        self.assertFalse(report['user_acceptance_verified'])
+        self.assertFalse(report['real_source_rights_verified'])
+        self.assertNotIn('private-id',str(report))
+        self.assertNotIn('example.test',str(report))
+
+    def test_redirect_private_history_and_missing_asset_fail(self):
+        def broken(origin,path):
+            if path=='/':
+                return 302,{},b''
+            if path.startswith('/companies/') and not path.endswith('/vote/'):
+                return 200,{'Content-Type':'text/html','Cache-Control':'no-store'},b'class="company-v210" staff-history-json-v222'
+            if path.endswith('/home_v210.js'):
+                return 404,{},b''
+            return self.fake(origin,path)
+        report=smoke.run('https://example.test','private-id',reader=broken)
+        self.assertFalse(report['http_smoke_passed'])
+        for key in ('home','profile','static_js_home_v210.js'):
+            self.assertFalse(report['checks'][key])
+
+    def test_invalid_arguments_do_not_fetch(self):
+        def never(*args):
+            self.fail('unexpected HTTP request')
+        for origin,pk in [('http://example.test','c'),('https://user:pass@example.test','c'),
+                          ('https://example.test/path','c'),('https://example.test','../secret')]:
+            with self.assertRaises(ValueError):
+                smoke.run(origin,pk,reader=never)

@@ -21,6 +21,7 @@ def verified_company_locations():
             reviewed_latitude=Subquery(latest.values('latitude')[:1]),
             reviewed_longitude=Subquery(latest.values('longitude')[:1]),
             reviewed_evidence_url=Subquery(latest.values('evidence_url')[:1]),
+            reviewed_address=Subquery(latest.values('address')[:1]),
         )
         .filter(
             verification_status='verified',
@@ -33,6 +34,7 @@ def verified_company_locations():
             reviewed_latitude=F('latitude'),
             reviewed_longitude=F('longitude'),
             reviewed_evidence_url=F('evidence_url'),
+            reviewed_address=F('address'),
         )
         .exclude(evidence_url='')
     )
@@ -98,12 +100,14 @@ def company_map_status(company, *, location=None, latest_event=None):
                 and latest_event.decision == 'verified'
                 and latest_event.latitude == location.latitude
                 and latest_event.longitude == location.longitude
+                and latest_event.address == location.address
                 and latest_event.evidence_url == location.evidence_url),
             'details': (
-                'آخرین تأیید با مختصات و مدرک ذخیره‌شده مطابقت دارد'
+                'آخرین تأیید با نشانی، مختصات و مدرک ذخیره‌شده مطابقت دارد'
                 if location and latest_event and latest_event.decision == 'verified'
                 and latest_event.latitude == location.latitude
                 and latest_event.longitude == location.longitude
+                and latest_event.address == location.address
                 and latest_event.evidence_url == location.evidence_url
                 else 'تأیید معتبر و مطابق با آخرین نشانی/مختصات ثبت‌شده وجود ندارد'),
         },

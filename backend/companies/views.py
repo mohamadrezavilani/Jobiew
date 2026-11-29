@@ -117,6 +117,7 @@ def company_map(request):
     return render(request, 'companies/map.html')
 
 
+@require_safe
 def approved_geojson(request):
     """Never publish unverified, stale or directly injected coordinates."""
     from .map_visibility_v232 import verified_company_locations
@@ -127,4 +128,7 @@ def approved_geojson(request):
          'properties': {'company_id': row.company_id, 'name': row.company.display_name}}
         for row in rows
     ]
-    return JsonResponse({'type': 'FeatureCollection', 'features': features})
+    response = JsonResponse({'type': 'FeatureCollection', 'features': features})
+    response['Cache-Control'] = 'private, no-store, max-age=0'
+    response['X-Robots-Tag'] = 'noindex, noarchive'
+    return response

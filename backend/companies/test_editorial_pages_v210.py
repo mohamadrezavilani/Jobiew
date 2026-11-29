@@ -27,6 +27,7 @@ class EditorialPagesV210Tests(SimpleTestCase):
                 self.assertContains(response, reverse('company-index'))
                 self.assertContains(response, reverse('evaluation-guide'))
                 self.assertContains(response, reverse('how-it-works'))
+                self.assertContains(response, 'href="' + reverse('company-compare') + '">مقایسه شرکت‌ها</a>')
                 self.assertNotContains(response, 'jobiew_homepage.html')
                 self.assertNotContains(response, 'jobiew-logo.svg')
                 self.assertNotContains(response, 'data:font/woff2;base64')
