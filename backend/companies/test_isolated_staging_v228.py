@@ -141,3 +141,55 @@ class IsolatedStagingReleasedAIV228Tests(TestCase):
                 reverse('home-v210-preview'), HTTP_HOST='stage.example.test',
                 secure=True)
         self.assertEqual(response.status_code, 404)
+
+
+    def test_real_score_staging_blocks_anonymous_public_routes_and_api(self):
+        flags = self.base_flags()
+        urls = [
+            reverse('company-index'), reverse('company-directory'),
+            reverse('company-detail', args=[self.company.pk]),
+            reverse('company-compare') + '?c=' + self.company.pk,
+            reverse('public-company-scorecard', args=[self.company.pk]),
+            reverse('verified-company-locations'),
+            reverse('company-map'), reverse('evaluation-guide'), reverse('how-it-works'),
+        ]
+        with patch.dict('os.environ', flags), patch(
+                'workplace_insights.staging_access_v235.isolated_staging_ai_preview_allowed',
+                return_value=True):
+            for path in urls:
+                response = self.client.get(path, secure=True, HTTP_HOST='stage.example.test')
+                self.assertEqual(response.status_code, 403, path)
+                self.assertIn('no-store', response['Cache-Control'])
+                self.assertNotContains(response, 'STAGE_PRIVATE_AI_OUTPUT', status_code=403)
+            self.client.force_login(self.normal)
+            self.assertEqual(self.client.get(urls[4], secure=True,
+                                             HTTP_HOST='stage.example.test').status_code, 403)
+            self.client.logout()
+            login = self.client.get(reverse('admin:login'), secure=True,
+                                    HTTP_HOST='stage.example.test')
+            self.assertEqual(login.status_code, 200)
+            self.client.force_login(self.staff)
+            api = self.client.get(urls[4], secure=True, HTTP_HOST='stage.example.test')
+            self.assertEqual(api.status_code, 200)
+            self.assertIn('no-store', api['Cache-Control'])
+            self.assertIn('noindex', api['X-Robots-Tag'])
+            self.assertNotContains(api, 'STAGE_PRIVATE_AI_OUTPUT')
+
+    def test_real_score_staging_misconfigured_db_blocks_even_public_paths(self):
+        with patch.dict('os.environ', self.base_flags()), patch(
+                'companies.homepage_preview_v219.connection',
+                self.stage_connection(name='jobiew')):
+            self.client.force_login(self.staff)
+            response = self.client.get(reverse('public-company-scorecard', args=[self.company.pk]),
+                                       secure=True, HTTP_HOST='stage.example.test')
+            self.assertEqual(response.status_code, 404)
+            self.assertIn('no-store', response['Cache-Control'])
+
+    def test_staging_switch_off_leaves_public_routes_accessible(self):
+        with patch.dict('os.environ', {
+                **self.base_flags(), 'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED': '0',
+                'JOBIEW_DUAL6_PUBLICATION_ENABLED': '0'}):
+            response = self.client.get(reverse('public-company-scorecard', args=[self.company.pk]),
+                                       secure=True, HTTP_HOST='stage.example.test')
+            self.assertEqual(response.status_code, 200)
+            self.assertNotContains(response, 'STAGE_PRIVATE_AI_OUTPUT')
