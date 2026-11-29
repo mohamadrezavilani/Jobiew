@@ -60,6 +60,7 @@ class VerifiedPersonFingerprintV219Tests(SimpleTestCase):
         raw_hmac = hmac.new(bytes.fromhex('12'*32),
                            canonical.encode('ascii'), hashlib.sha256).hexdigest()
         self.assertNotEqual(derived, raw_hmac)
-        # Provider name is absent intentionally, so two trusted providers
-        # with the SAME verified subject would create the same unique digest.
-        self.assertEqual(derived, derived)
+        # No provider name is hashed. Canonical identities must be verified
+        # upstream using a provider-specific, cryptographically checked adapter.
+        self.assertEqual(len(derived), 64)
+        self.assertNotIn(canonical, derived)
