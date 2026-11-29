@@ -5,6 +5,7 @@ CriteriaAnalysis, CriteriaAxisScore or unpublished rollups. Never replaces /.
 """
 import os
 from django.conf import settings
+from django.db import connection
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
@@ -19,13 +20,46 @@ from .search_v210 import search_companies
 from criteria_v2.registry import axes_for
 
 
+def isolated_staging_ai_preview_allowed():
+    """Only a separate staging database may exercise released 6+6 preview.
+
+    Publication flags are never sufficient by themselves. The regular public
+    homepage and direct-vote endpoints remain separately gated. This function
+    NEVER overrides source rights or scores and cannot enable previews on the
+    production database named jobiew.
+    """
+    database_name = str(connection.settings_dict.get('NAME') or '')
+    expected_staging_db = os.environ.get('JOBIEW_STAGING_DB_NAME', '')
+    return (
+        connection.vendor == 'postgresql'
+        and expected_staging_db not in ('', 'jobiew')
+        and database_name == expected_staging_db
+        and os.environ.get('JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED', '0') == '1'
+        and os.environ.get('JOBIEW_HOMEPAGE_STAGING_ENABLED', '0') == '1'
+        and os.environ.get('JOBIEW_HOMEPAGE_PREVIEW_ENABLED', '0') == '1'
+        and os.environ.get('JOBIEW_DUAL6_PUBLICATION_ENABLED', '0') == '1'
+        and os.environ.get('JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED', '0') == '1'
+        and os.environ.get('JOBIEW_COMPANY_RELEASE_ONLY_ENABLED', '0') == '1'
+        and os.environ.get('JOBIEW_HOMEPAGE_PUBLIC_ENABLED', '0') == '0'
+        and os.environ.get('JOBIEW_SIX_VOTING_WRITE_ENABLED', '0') == '0'
+        and os.environ.get('JOBIEW_IDENTITY_VOTE_PROVIDER_ENABLED', '0') == '0'
+        and database_name not in ('', 'jobiew')
+    )
+
+
 def authorize_home_preview(request):
     if os.environ.get('JOBIEW_HOMEPAGE_PREVIEW_ENABLED', '0') != '1':
         raise Http404('Homepage preview disabled')
     if not settings.DEBUG:
-        if (os.environ.get('JOBIEW_HOMEPAGE_STAGING_ENABLED', '0') != '1' or
-                os.environ.get('JOBIEW_DUAL6_PUBLICATION_ENABLED', '0') != '0'):
+        if os.environ.get('JOBIEW_HOMEPAGE_STAGING_ENABLED', '0') != '1':
             raise Http404('Homepage staging disabled')
+        # Traditionally staging required publication=0, so it could never
+        # preview *actual released scores*. Permit a narrowly opted-in,
+        # separate-database staff preview while retaining all per-source
+        # rights/approval checks. Never allow this on the production DB.
+        if (os.environ.get('JOBIEW_DUAL6_PUBLICATION_ENABLED', '0') != '0'
+                and not isolated_staging_ai_preview_allowed()):
+            raise Http404('Released AI staging preview requires isolated database')
         expected = os.environ.get('JOBIEW_HOMEPAGE_STAGING_HOST', '').lower().strip()
         public = os.environ.get('JOBIEW_HOMEPAGE_PUBLIC_HOST', '').lower().strip()
         # An explicitly named, different public hostname is required: a typo
