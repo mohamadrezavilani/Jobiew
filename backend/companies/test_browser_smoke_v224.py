@@ -271,3 +271,70 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             self.assertEqual(page.locator('#coverage').count(), 1)
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 393)
             self.assertEqual(failures, [], '\n'.join(failures))
+
+
+    def test_verified_map_card_selection_with_stubbed_map_renderer(self):
+        """Exercise our browser interaction, not the external tile service."""
+        from unittest.mock import patch
+        # These disposable route fixtures never enter the real location API.
+        stub = """
+        window.maplibregl = {
+          supported: () => true,
+          Map: class {
+            constructor() { this.container = document.getElementById('home-map'); }
+            addControl() {}
+            setCenter(coords) { this.container.dataset.center = coords.join(','); }
+            fitBounds() {}
+            on() {}
+          },
+          NavigationControl: class {},
+          LngLatBounds: class { extend() {} },
+          Popup: class {
+            setDOMContent() { return this; }
+            isOpen() { return !!this.open; }
+          },
+          Marker: class {
+            constructor() { this.element = document.createElement('button'); }
+            setLngLat(coords) { this.coords = coords; return this; }
+            setPopup(popup) { this.popup = popup; return this; }
+            addTo(map) { map.container.appendChild(this.element); return this; }
+            getElement() { return this.element; }
+            getLngLat() { return this.coords; }
+            getPopup() { return this.popup; }
+            togglePopup() { this.popup.open = !this.popup.open; return this; }
+          }
+        };
+        """
+        with patch.dict(os.environ, self.flags):
+            with self.browser_page(1280, 850) as page:
+                page.route('https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js',
+                           lambda route: route.fulfill(content_type='application/javascript',
+                                                       body=stub))
+                page.route('https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css',
+                           lambda route: route.fulfill(content_type='text/css',
+                                                       body='#home-map button{width:32px;height:32px}'))
+                location_url = self.live_server_url + reverse('verified-company-locations')
+                def locations(route):
+                    route.fulfill(json={'type': 'FeatureCollection', 'features': [
+                        {'type': 'Feature', 'geometry': {'type': 'Point',
+                         'coordinates': [51.4, 35.7]}, 'properties': {
+                            'company_id': self.company.pk, 'name': self.company.display_name}},
+                        {'type': 'Feature', 'geometry': {'type': 'Point',
+                         'coordinates': [51.3, 35.6]}, 'properties': {
+                            'company_id': 'not-in-results', 'name': 'Excluded'}},
+                    ]})
+                page.route(location_url, locations)
+                page.goto(self.live_server_url + reverse('home-v210-preview'))
+                card = page.locator('#list article.company')
+                pin = page.locator('#home-map [role="button"]')
+                action = card.locator('.company-map-select')
+                action.wait_for(state='visible')
+                self.assertEqual(pin.count(), 1)
+                action.click()
+                self.assertEqual(pin.get_attribute('aria-pressed'), 'true')
+                self.assertEqual(action.get_attribute('aria-pressed'), 'true')
+                self.assertIn('selected', card.get_attribute('class'))
+                self.assertEqual(page.locator('#home-map').get_attribute('data-center'), '51.4,35.7')
+                pin.focus()
+                page.keyboard.press('Enter')
+                self.assertEqual(action.get_attribute('aria-pressed'), 'true')
