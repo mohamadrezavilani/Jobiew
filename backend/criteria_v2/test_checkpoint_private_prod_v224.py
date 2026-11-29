@@ -328,6 +328,38 @@ class PrivateProductionReleaseTests(TestCase):
         with patch.dict('os.environ', public):
             self.assertEqual(company_public_sufficiency(self.company)['work']['axes'][0]['dimension_experience_count'], 1)
 
+    def test_proof_bound_history_revalidates_real_release_and_source_rights(self):
+        from criteria_v2.proof_history_v240 import capture_proof_observation, validated_observations
+        from criteria_v2.models import CriteriaPublicScoreSnapshot
+        from criteria_v2.public_snapshot_v212 import capture_current_ai_snapshot
+        self.stage()
+        self.review_all()
+        for exp in self.exps:
+            self.clear_provenance(exp)
+        self.assertEqual(self.release().status_code, 302)
+        public = {**FLAGS, 'JOBIEW_DUAL6_PUBLICATION_ENABLED':'1',
+                  'JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED':'1'}
+        with patch.dict('os.environ', public):
+            self.assertTrue(capture_current_ai_snapshot(self.company, apply=True)['created'])
+            self.assertTrue(capture_proof_observation(self.company, apply=True)['created'])
+            # Interleaving the two schemas cannot create duplicate v1 captures.
+            self.assertFalse(capture_current_ai_snapshot(self.company, apply=True)['created'])
+            points = validated_observations(self.company)
+            self.assertEqual(len(points), 1)
+            self.assertEqual(points[0]['axes'][0]['count'], 2)
+            self.assertNotIn('commitments', str(points))
+        ExperienceReviewEvent.objects.create(
+            experience=self.exps[0], review_field='copyright', decision='blocked',
+            evidence_url='', rationale='منبع جدیداً با وضعیت حقوقی مسدود شد.',
+            reviewer=self.staff)
+        with patch.dict('os.environ', public):
+            self.assertEqual(validated_observations(self.company), [])
+            self.assertTrue(capture_proof_observation(self.company, apply=True)['created'])
+            points = validated_observations(self.company)
+            self.assertEqual(len(points), 1)
+            self.assertEqual(points[0]['axes'][0]['count'], 1)
+        self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(), 3)
+
     def test_release_never_auto_sets_source_legal_status(self):
         self.stage()
         self.review_all()

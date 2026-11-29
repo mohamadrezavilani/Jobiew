@@ -96,7 +96,7 @@ def capture_current_ai_snapshot(company, *, kind='work', family=None, apply=Fals
         fingerprint = snapshot_fingerprint(release.pk, kind, family, payload)
         previous = (CriteriaPublicScoreSnapshot.objects.filter(
             company=company, source_kind=kind, source='ai',
-            family=family or '')
+            family=family or '', schema_version=SCHEMA)
             .order_by('-captured_at', '-pk').first())
         if previous is not None and previous.fingerprint == fingerprint:
             return {'eligible': True, 'created': False,
