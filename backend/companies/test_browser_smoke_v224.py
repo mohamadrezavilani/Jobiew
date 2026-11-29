@@ -181,3 +181,45 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                             f'{name}: {overflow}',
                         )
                 self.assertEqual(page.locator('meta[name="viewport"]').count(), 1)
+
+    def test_mobile_synthetic_history_table_scrolls_locally_without_body_overflow(self):
+        """Exercise the chart+min-width table when a released numeric point exists.
+
+        The real data gate is independently unit-tested; only this disposable
+        browser run substitutes a numeric fixture, never a production view.
+        """
+        from datetime import datetime, timezone as utc_timezone
+        from unittest.mock import patch
+        fake = {
+            'work': {
+                'axis_labels': [a.label for a in axes_for('work')],
+                'points': [{
+                    'captured_at': datetime(2026, 11, 29, 6, tzinfo=utc_timezone.utc),
+                    'average': 7.5,
+                    'coverage_count': 2,
+                    'axes': [{
+                        'label': a.label,
+                        'score': 7.5 if i == 0 else None,
+                        'count': 2 if i == 0 else 0,
+                        'sufficiency': 'partial' if i == 0 else 'insufficient',
+                    } for i, a in enumerate(axes_for('work'))],
+                }],
+            },
+            'interview': {
+                'axis_labels': [a.label for a in axes_for('interview')],
+                'points': [],
+            },
+        }
+        with (patch.dict(os.environ, self.flags),
+              patch('companies.profile_v210.staff_observed_history', return_value=fake)):
+            with self.browser_page(390, 844) as page:
+                self.open_page(
+                    page, reverse('company-v210-preview', args=[self.company.pk]),
+                    screenshot_name='profile-history-synthetic-mobile')
+                self.assertEqual(page.locator(
+                    '.observed-history-table tbody tr').count(), 1)
+                page.locator('#observed-history-work circle').first.wait_for()
+                self.assertGreaterEqual(page.locator(
+                    '#observed-history-work circle').count(), 1)
+                self.assertLessEqual(
+                    page.evaluate('document.documentElement.scrollWidth'), 393)
