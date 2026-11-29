@@ -12,6 +12,7 @@ from companies.homepage_preview_v219 import authorize_home_preview, apply_homepa
 from companies.home_v210 import _hexagon, _numeric_average
 from companies.public_scorecard_v210 import public_scorecard
 from companies.map_visibility_v232 import verified_company_locations
+from companies.staff_history_v222 import staff_observed_history
 from criteria_v2.registry import axes_for
 from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS, current_family_experience_ids
 
@@ -52,6 +53,7 @@ def preview(request, pk):
         work_qs = work_qs.filter(pk__in=ids)
     work = _scope(company, 'work', work_qs.count(), family=family)
     interview = _scope(company, 'interview', qs.filter(source_kind='interview').count())
+    observed_history = staff_observed_history(company, family=family)
     # Existing public-map verification gates, not free-form source addresses.
     verified_location = verified_company_locations().filter(company=company).first()
     response = render(request, 'companies/profile_v210.html', {
@@ -60,5 +62,6 @@ def preview(request, pk):
         'verified_location': verified_location,
         'family_options': JOB_FAMILIES,
         'selected_family': family,
+        'observed_history': observed_history,
     })
     return apply_homepage_headers(response, private=True)
