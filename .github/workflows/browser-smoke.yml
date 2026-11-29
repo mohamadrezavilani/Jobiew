@@ -5,7 +5,7 @@ permissions:
 
 jobs:
   chromium-staging-preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.55 browser system dependencies support 24.04
     timeout-minutes: 18
     env:
       DJANGO_DEBUG: '1'
