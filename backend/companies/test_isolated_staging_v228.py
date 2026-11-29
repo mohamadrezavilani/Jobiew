@@ -116,9 +116,13 @@ class IsolatedStagingReleasedAIV228Tests(TestCase):
                 ('stage.example.test', False),
             ):
                 with self.subTest(host=host, secure=secure):
-                    self.assertEqual(self.client.get(
+                    response = self.client.get(
                         reverse('home-v210-preview'), HTTP_HOST=host,
-                        secure=secure).status_code, 404)
+                        secure=secure)
+                    # Django rejects disallowed hosts with HTTP 400 before
+                    # the application view; allowed-but-insecure staging gets 404.
+                    self.assertEqual(response.status_code,
+                        404 if host == 'stage.example.test' else 400)
             self.client.logout()
             self.assertEqual(self.client.get(
                 reverse('home-v210-preview'), HTTP_HOST='stage.example.test',
