@@ -159,7 +159,7 @@ def discovery_context(request):
         # recheck; rejecting after it runs wastes work and can exhaust RAM.
         if (sort in ('ai_score', 'ai_count') and not minimums
                 and not family and coverage == 'all'
-                and qs.values_list('pk', flat=True)[:MAX_FULL_AI_SORT + 1].count()
+                and qs.order_by().values_list('pk', flat=True)[:MAX_FULL_AI_SORT + 1].count()
                 > MAX_FULL_AI_SORT):
             raise InvalidDiscoveryFilter('Too many companies to sort by scores')
         # All scope conditions run against one live released source. Users'
