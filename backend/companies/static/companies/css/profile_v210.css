@@ -3165,3 +3165,15 @@ a.company-summary-score:focus-visible{outline:3px solid var(--teal);outline-offs
 .history-point-detail{overflow-wrap:anywhere;min-height:2em;font-size:.85rem}
 .observed-history-chart circle[tabindex]:focus{outline:2px solid #07577d;outline-offset:2px}
 .history-axis-table{min-width:12rem;padding-inline-start:1.1rem;margin:.4rem 0;text-align:start}
+
+/* v231: native accessible axis disclosure and observed coverage colors. */
+.company-v210 .reference-score-card .profile-axes li .profile-axis-detail{width:100%;min-width:0}
+.company-v210 .profile-axis-detail summary{display:flex;align-items:start;gap:8px;justify-content:space-between;cursor:pointer;list-style:none}
+.company-v210 .profile-axis-detail summary::-webkit-details-marker{display:none}
+.company-v210 .profile-axis-detail summary>span:first-child{min-width:0}
+.company-v210 .profile-axis-detail summary strong::after{content:' ⓘ';font-size:12px;color:#07577d}
+.company-v210 .profile-axis-detail summary:focus-visible{outline:2px solid #07577d;outline-offset:3px;border-radius:4px}
+.company-v210 .profile-axis-detail p{font-size:12px;line-height:1.8;margin:.5rem 0;overflow-wrap:anywhere}
+.company-v210 .profile-axis-limited{color:#805012}
+.company-v210 .reference-score-card .profile-axes .axis-partial .axis-score{color:#805012}
+.company-v210 .reference-score-card .profile-axes .axis-insufficient .axis-score{color:#708697}

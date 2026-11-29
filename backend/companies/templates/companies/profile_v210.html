@@ -80,9 +80,16 @@
      <svg class="reference-radar-svg" viewBox="0 0 160 160" role="img" aria-label="نمودار شش‌محوری امتیازهای منتشرشدهٔ {{ scope.label }}؛ نبود داده با امتیاز صفر اشتباه نمی‌شود">
       <polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#cbd8df" stroke-width="1.5"/>
       <polygon points="80,52.5 103.8,66.25 103.8,93.75 80,107.5 56.2,93.75 56.2,66.25" fill="none" stroke="#e4ebee"/>
-      {% for p in scope.points %}<path d="M80 80 L{{ p.x }} {{ p.y }}" fill="none" stroke="#d7e5e9" stroke-width=".65"/>{% endfor %}
-      {% if scope.polygon %}<polygon points="{{ scope.polygon }}" fill="#21a6a033" stroke="#077e88" stroke-width="2.1"/>{% endif %}
-      {% for p in scope.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="3" fill="{% if p.sufficiency == 'sufficient' %}#168c91{% else %}#d99a37{% endif %}"><title>{{ p.label }}: {{ p.score }} از ۱۰؛ {% if p.sufficiency == 'sufficient' %}اطلاعات کافی{% else %}اطلاعات ناقص{% endif %}</title></circle>{% endfor %}
+      {% for v in scope.vertices %}<line class="radar-grid-spoke" x1="80" y1="80" x2="{{ v.outer_x }}" y2="{{ v.outer_y }}" stroke="#d7e5e9" stroke-width=".8"/>{% endfor %}
+      {% for edge in scope.edges %}
+       <defs><linearGradient id="radar-{{ scope.kind }}-{{ edge.index }}" gradientUnits="userSpaceOnUse" x1="{{ edge.a.x }}" y1="{{ edge.a.y }}" x2="{{ edge.b.x }}" y2="{{ edge.b.y }}"><stop offset="0%" stop-color="{{ edge.a.color }}"/><stop offset="100%" stop-color="{{ edge.b.color }}"/></linearGradient></defs>
+       <polygon points="80,80 {{ edge.a.x }},{{ edge.a.y }} {{ edge.b.x }},{{ edge.b.y }}" fill="url(#radar-{{ scope.kind }}-{{ edge.index }})" fill-opacity=".12"/>
+       <line class="radar-observed-edge" x1="{{ edge.a.x }}" y1="{{ edge.a.y }}" x2="{{ edge.b.x }}" y2="{{ edge.b.y }}" stroke="url(#radar-{{ scope.kind }}-{{ edge.index }})" stroke-width="2"/>
+      {% endfor %}
+      {% for v in scope.vertices %}{% if v.point %}
+       <line x1="80" y1="80" x2="{{ v.point.x }}" y2="{{ v.point.y }}" stroke="{{ v.point.color }}" stroke-width=".8" stroke-opacity=".6"/>
+       <circle class="radar-observed-point" cx="{{ v.point.x }}" cy="{{ v.point.y }}" r="3" fill="#fff" stroke="{{ v.point.color }}" stroke-width="1.8"><title>{{ v.label }}: {{ v.point.score }} از ۱۰؛ {{ v.point.count }} متن؛ {% if v.point.sufficiency == 'sufficient' %}اطلاعات کافی{% else %}اطلاعات ناقص{% endif %}</title></circle>
+      {% else %}<text class="radar-missing-axis" x="{{ v.missing_x }}" y="{{ v.missing_y }}" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#708697">—<title>{{ v.label }}: بدون داده</title></text>{% endif %}{% endfor %}
      </svg>
      <div class="reference-radar-summary"><span>میانگین محورهای دارای داده</span>
        <strong>{{ scope.average }}<small> / ۱۰</small></strong>
@@ -94,8 +101,11 @@
     {% endif %}
     <ul class="profile-axes" aria-label="جزئیات شش معیار {{ scope.label }}">
      {% for axis in scope.axes %}
-     <li><div><strong>{{ axis.label }}</strong><small>{% if axis.sufficiency == 'sufficient' %}اطلاعات کافی{% elif axis.sufficiency == 'partial' %}اطلاعات ناقص{% else %}بدون داده{% endif %} · {{ axis.count }} متن مرتبط</small><small>{{ axis.description }}</small></div>
-      <span class="axis-score">{% if axis.score != None %}{{ axis.score }} / ۱۰{% else %}—{% endif %}</span></li>
+     <li class="axis-{{ axis.sufficiency }}"><details class="profile-axis-detail"><summary><span><strong>{{ axis.label }}</strong><small>{% if axis.sufficiency == 'sufficient' %}اطلاعات کافی{% elif axis.sufficiency == 'partial' %}اطلاعات ناقص{% else %}بدون داده{% endif %} · {{ axis.count }} متن مرتبط</small></span>
+      <span class="axis-score">{% if axis.score != None %}{{ axis.score }} / ۱۰{% else %}—{% endif %}</span></summary>
+      <p>{{ axis.description }}</p>
+      {% if axis.sufficiency == 'partial' %}<p class="profile-axis-limited">این امتیاز بر اساس تعداد محدودی تجربه محاسبه شده و ممکن است نمایندهٔ تجربهٔ عمومی کارکنان یا داوطلبان شرکت نباشد.</p>{% elif axis.sufficiency == 'insufficient' %}<p>اطلاعاتی برای ارزیابی این بُعد وجود ندارد.</p>{% endif %}
+      <p>منبع: تحلیل متن‌ها؛ توزیع نمره‌های مستقیم کاربران در این پیش‌نمایش فعال نیست.</p></details></li>
      {% endfor %}
     </ul>
    </div>

@@ -1,4 +1,5 @@
 """Staff-only company-page design preview; public-release-only six-axis data."""
+import math
 import os
 
 from django.http import Http404, HttpResponseBadRequest
@@ -9,7 +10,7 @@ from django.views.decorators.http import require_GET
 from companies.models import Company
 from companies.views import _public_experience_queryset
 from companies.homepage_preview_v219 import authorize_home_preview, apply_homepage_headers
-from companies.home_v210 import _hexagon, _numeric_average
+from companies.home_v210 import _numeric_average
 from companies.public_scorecard_v210 import public_scorecard
 from companies.map_visibility_v232 import verified_company_locations
 from companies.staff_history_v222 import staff_observed_history
@@ -17,10 +18,36 @@ from criteria_v2.registry import axes_for
 from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS, current_family_experience_ids
 
 
+def _radar_geometry(axes):
+    """Use ordered, release-gated scorecard axes; connect only adjacent data."""
+    vertices = []
+    for index, axis in enumerate(axes):
+        angle = math.radians(-90 + 60 * index)
+        def xy(radius):
+            return (round(80 + math.cos(angle) * radius, 2),
+                    round(80 + math.sin(angle) * radius, 2))
+        outer_x, outer_y = xy(55)
+        missing_x, missing_y = xy(38.5)
+        point = None
+        if axis['score'] is not None and axis['count'] > 0:
+            x, y = xy(55 * axis['score'] / 10)
+            point = {**axis, 'x': x, 'y': y,
+                     'color': '#168c91' if axis['sufficiency'] == 'sufficient' else '#d99a37'}
+        vertices.append({'outer_x': outer_x, 'outer_y': outer_y,
+                         'missing_x': missing_x, 'missing_y': missing_y,
+                         'point': point, 'label': axis['label']})
+    edges = []
+    for i, vertex in enumerate(vertices):
+        a, b = vertex['point'], vertices[(i + 1) % len(vertices)]['point']
+        if a is not None and b is not None:
+            edges.append({'a': a, 'b': b, 'index': i})
+    return vertices, edges
+
+
 def _scope(company, kind, count, *, family=None):
     public = public_scorecard(company, kind, family=family)
     ai = public['sources']['ai']
-    polygon, dots = _hexagon(ai)
+    vertices, edges = _radar_geometry(ai['axes'])
     by_key = {a.key: a for a in axes_for(kind)}
     axes = [{**axis, 'description': by_key[axis['key']].description}
             for axis in ai['axes']]
@@ -28,7 +55,7 @@ def _scope(company, kind, count, *, family=None):
         'kind': kind, 'count': count,
         'label': 'تجربه کاری' if kind == 'work' else 'تجربه مصاحبه',
         'ai': ai, 'axes': axes, 'average': _numeric_average(ai['axes']),
-        'polygon': polygon, 'points': dots,
+        'vertices': vertices, 'edges': edges,
         'users': public['sources']['users'],
     }
 
