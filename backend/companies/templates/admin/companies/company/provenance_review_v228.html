@@ -1,121 +1,24 @@
-{% extends "admin/base_site.html" %}
-{% block content %}
-<div id="content-main" dir="rtl" style="max-width:1240px;line-height:1.9">
-<h1>بررسی گروهی مدارک: {{ company.display_name }}</h1>
-<p><a href="{{ release_url }}">بازگشت به وضعیت انتشار</a> ·
-<a href="{{ bulk_url }}">بازبینی نمره‌های ۶معیاری</a></p>
-<section class="module" style="padding:14px;margin:14px 0">
-<h2>وضعیت فعلی شرکت (ثبت‌شده در دیتابیس)</h2>
-{% if public_state.is_published %}
-<p><strong>انتشار امتیازهای این شرکت قبلاً ثبت شده است</strong> ·
-{{ public_state.recorded_count }} پرونده در آخرین تصمیم انتشار.</p>
-{% elif public_state.release and public_state.release.decision == 'held' %}
-<p><strong>نمایش امتیازها متوقف شده است.</strong></p>
+{% extends "admin/base_site.html" %}{% load static %}{% block content %}<main class="jw-admin" dir="rtl">
+<header class="jw-hero"><a href="{% url 'admin:companies_company_workflow' company.pk %}">میز کار شرکت</a><span class="jw-kicker">مدارک تجربه‌ها</span><h1>{{ company.display_name }}</h1><div class="jw-actions"><a href="{{ release_url }}">وضعیت انتشار</a><a href="{{ bulk_url }}">بازبینی نمره‌ها</a></div></header>
+<div class="jw-grid three jw-metrics"><div class="jw-card"><strong>{{ normal_remaining }}</strong><small>بررسی عادی باقی‌مانده</small></div><div class="jw-card"><strong>{{ rights_remaining }}</strong><small>مدرک حقوق منبع باقی‌مانده</small></div><div class="jw-card"><strong>{{ public_state.visible_experiences }}</strong><small>تجربهٔ مؤثر در سایت</small></div></div>
+{% if public_state.is_published %}<p class="jw-card">انتشار امتیازهای این شرکت قبلاً ثبت شده است. {{ public_state.reason }}</p>{% endif %}
+{% if error %}<div class="jw-card jw-warn" role="alert"><strong>ثبت انجام نشد:</strong> {{ error }}</div>{% endif %}
+<nav class="jw-actions"><a class="jw-btn {% if stage == 'standard' %}primary{% endif %}" href="?stage=standard">۱. بررسی‌های عادی ({{ normal_remaining }})</a><a class="jw-btn {% if stage == 'rights' %}primary{% endif %}" href="?stage=rights">۲. حقوق منبع ({{ rights_remaining }})</a></nav>
+{% if stage == 'standard' %}
+{% if normal_remaining %}<form class="jw-card" method="post" action="?stage=standard" data-jw-select>{% csrf_token %}<input type="hidden" name="snapshot" value="{{ snapshot }}"><h2>تأیید نوع تجربه، انتساب و استقلال</h2><p>موارد واجد شرایط از قبل انتخاب شده‌اند؛ فقط مواردی را نگه دار که شخصاً بررسی کرده‌ای.</p>
+<div class="jw-actions"><button type="button" class="jw-btn" data-select="none">لغو همهٔ انتخاب‌ها</button><button type="button" class="jw-btn" data-select="all">انتخاب همهٔ بررسی‌شده‌ها</button></div>
+{% include "admin/companies/company/provenance_rows_v246.html" with review_rows=normal_rows %}
+<details><summary>انتخاب محدودهٔ بررسی و یادداشت اختیاری</summary><label>محدوده<select name="scope"><option value="standard" {% if scope_value == 'standard' %}selected{% endif %}>هر سه مورد</option><option value="classification" {% if scope_value == 'classification' %}selected{% endif %}>فقط دسته‌بندی</option><option value="attribution" {% if scope_value == 'attribution' %}selected{% endif %}>فقط انتساب</option><option value="independence" {% if scope_value == 'independence' %}selected{% endif %}>فقط استقلال</option></select></label><label>یادداشت<textarea name="note" rows="2" maxlength="1200">{{ note_value }}</textarea></label></details>
+<label class="jw-confirm"><input type="checkbox" name="confirm_manual" value="yes" required> موارد انتخاب‌شده را واقعاً بررسی کرده‌ام.</label><button class="jw-btn primary" name="action" value="standard" type="submit">ثبت بررسی‌های عادی (بدون تأیید مجوز انتشار)</button></form>
+{% else %}<section class="jw-card jw-good"><h2>بررسی‌های عادی کامل شده‌اند</h2><p>نیازی به ثبت دوباره نیست.</p><a class="jw-btn primary" href="?stage=rights">رفتن به حقوق منبع</a></section>{% endif %}
 {% else %}
-<p>هنوز برای این شرکت تصمیم انتشار ثبت نشده است.</p>
+<section class="jw-card jw-primary"><h2>{% if only_rights_left %}بررسی‌های عادی کامل شده‌اند{% else %}حقوق منبع، مستقل از تأیید نمره‌ها{% endif %}</h2><p>اگر سند معتبر حق استفاده از تحلیل مشتق‌شده داری، پرونده‌های مشمول آن را در گروه همان منبع انتخاب کن. لینک خود نظر سند مجوز نیست. اگر مدرک نداری، نیازی به تأیید مجدد نظرها نیست.</p>{% if normal_remaining %}<a href="?stage=standard">ثبت بررسی‌های عادی</a>{% endif %}</section>
+{% for group in rights_groups %}<form class="jw-card" method="post" action="?stage=rights" data-jw-select>{% csrf_token %}<input type="hidden" name="snapshot" value="{{ snapshot }}"><h2>{{ group.site }} <span class="jw-chip">{{ group.count }} تجربه</span></h2>
+<p>فقط تجربه‌های تحت پوشش سند این منبع را انتخاب کن.</p><div class="jw-actions"><button type="button" class="jw-btn" data-select="all">انتخاب موارد این منبع</button><button type="button" class="jw-btn" data-select="none">لغو همهٔ انتخاب‌ها</button></div>
+{% include "admin/companies/company/provenance_rows_v246.html" with review_rows=group.rows %}
+<label>لینک HTTPS سند حق استفاده از منبع<input name="rights_document_url" type="url" required maxlength="1500" value="{{ rights_document_url }}" placeholder="https://..."></label>
+<label class="jw-confirm"><input type="checkbox" name="confirm_manual" value="yes" required> سند را خوانده‌ام و شمول آن برای همهٔ موارد انتخابی را بررسی کرده‌ام.</label>
+<button name="action" value="rights" class="jw-btn primary" type="submit">ثبت فقط مجوز منبع برای تجربه‌های انتخابی</button></form>{% empty %}<section class="jw-card"><h2>مدرک قابل ثبت در این صف باقی نمانده است</h2><a class="jw-btn primary" href="{{ release_url }}">وضعیت انتشار</a></section>{% endfor %}
 {% endif %}
-<p><strong>{{ public_state.visible_experiences }} تجربه</strong> همین حالا در محاسبات عمومی استفاده می‌شوند.
-{{ public_state.reason }}</p>
-<p>برای دیدن وضعیت زندهٔ امتیازهای سایت و تغییر تصمیم،
-<a href="{{ release_url }}">به صفحهٔ انتشار برو</a>.</p>
-</section>
-<section class="module" style="padding:15px;line-height:2;margin-bottom:16px">
-  <p><strong>{{ available }} تجربهٔ قابل‌بررسی</strong> — این موارد برای راحتی تو از ابتدا انتخاب شده‌اند.
-  قبل از ثبت، هر تجربه‌ای را که متن یا مدرکش را شخصاً بررسی نکرده‌ای، از انتخاب خارج کن.</p>
-  <p><strong>تأیید عادی باقی‌مانده: {{ normal_remaining }}</strong> ·
-  <strong>مدرک حقوق منبع باقی‌مانده: {{ rights_remaining }}</strong></p>
-  <p>تأیید سه مورد «نوع تجربه، انتساب، استقلال» از <strong>مجوز استفاده از منبع</strong> جداست.
-  برای ثبت بررسی‌های عادی هیچ سند حقوقی لازم نیست؛ اما همچنان امتیازی عمومی نمی‌شود.</p>
-</section>
-{% if error %}
-<div role="alert" style="border:2px solid #b42318;border-radius:8px;padding:14px;margin:14px 0">
-<strong>ثبت انجام نشد:</strong> {{ error }}
-</div>
-{% endif %}
-{% if rows %}
-<form action="" method="post">{% csrf_token %}
-<input type="hidden" name="snapshot" value="{{ snapshot }}">
-<section class="module" style="padding:14px;overflow-x:auto;margin-bottom:16px">
-<h2>۱. تجربه‌ها (موارد واجدشرایط از قبل انتخاب شده‌اند)</h2>
-<table style="width:100%">
-<thead><tr><th>انتخاب</th><th>شناسه</th><th>نوع و خلاصهٔ متن</th><th>بررسی‌های باقی‌مانده</th><th>مشاهده</th></tr></thead>
-<tbody>
-{% for row in rows %}
-<tr>
-<td>{% if row.eligible %}
-<label><input type="checkbox" name="selected" value="{{ row.exp.pk }}" {% if row.exp.pk in selected_ids %}checked{% endif %}> انتخاب‌شده</label>
-{% else %}<strong>ردشده / مسدود</strong>{% endif %}</td>
-<td>{{ row.exp.pk }}</td>
-<td><strong>{{ row.exp.get_source_kind_display }}</strong>
-<p>{{ row.exp.body|truncatechars:230 }}</p></td>
-<td>{% for gap in row.gap_labels %}{{ gap }}{% if not forloop.last %}، {% endif %}{% endfor %}</td>
-<td><a href="{% url 'admin:companies_company_experience_detail' company.pk row.exp.pk %}" target="_blank" rel="noopener">متن و معیارهای ۶گانه</a>
-{% if row.source_href %} · <a href="{{ row.source_href }}" target="_blank" rel="noopener noreferrer">منبع اصلی</a>{% endif %}
-</td>
-</tr>
-{% endfor %}
-</tbody></table>
-</section>
-{% if only_rights_left %}
-<section class="module" style="padding:16px;margin:14px 0;border-right:5px solid #16854d">
-<h2>بررسی‌های عادی کامل شده‌اند</h2>
-<p><strong>دسته‌بندی، انتساب و استقلالِ تمام پرونده‌های قابل‌بررسی قبلاً ثبت شده است.</strong>
-نیازی به تکرار تأیید این سه مورد نیست. تنها مانع باقی‌مانده برای {{ rights_remaining }}
-پرونده، سند مجوز استفاده از منبع است؛ بدون آن انتشار امتیازها بسته می‌ماند.</p>
-<p><a href="{{ release_url }}">مشاهدهٔ تعداد دقیق موانع انتشار</a></p>
-</section>
-{% endif %}
-{% if normal_remaining %}
-<section class="module" style="padding:16px;margin:14px 0">
-<h2>۲. ثبت آسان بررسی‌های عادی</h2>
-<p>با ثبت این گزینه، برای تجربه‌های انتخابی فقط <strong>دسته‌بندی، انتساب و استقلال</strong> تأیید می‌شود؛
-آن هم در مواردی که هنوز چنین تأییدی ندارند. برای این کار باید واقعاً متن و ارتباط با شرکت و موارد تکراری را بررسی کرده باشی.</p>
-<details style="margin:12px 0">
-<summary>فقط بعضی از این سه مورد را بررسی کرده‌ام</summary>
-<label for="scope">محدودهٔ تأیید عادی</label>
-<select name="scope" id="scope">
-<option value="standard" {% if scope_value == 'standard' %}selected{% endif %}>هر سه مورد: دسته‌بندی، انتساب و استقلال</option>
-<option value="classification" {% if scope_value == 'classification' %}selected{% endif %}>فقط دسته‌بندی کاری / مصاحبه</option>
-<option value="attribution" {% if scope_value == 'attribution' %}selected{% endif %}>فقط انتساب به شرکت</option>
-<option value="independence" {% if scope_value == 'independence' %}selected{% endif %}>فقط استقلال / تکراری‌نبودن</option>
-</select>
-</details>
-<label for="note">توضیح اضافی (اختیاری)</label>
-<textarea name="note" id="note" rows="2" maxlength="1200"
-placeholder="اگر نکته‌ای در روش بازبینی داشتی، اینجا ثبت کن؛ لازم نیست متن تکراری بنویسی."
-style="display:block;width:100%;max-width:850px">{{ note_value }}</textarea>
-<button class="button default" name="action" value="standard" type="submit">
-ثبت بررسی‌های عادی (بدون تأیید مجوز انتشار)
-</button>
-<p><small>این دکمه به مجوز منبع نیاز ندارد، اما گیت انتشار عمومی را دور نمی‌زند.</small></p>
-</section>
-{% endif %}
-{% if rights_remaining %}
-<details {% if rights_open or only_rights_left %}open{% endif %} class="module" style="padding:16px;margin:14px 0">
-<summary><strong>۳. ثبت مجوز منبع با سند واقعی (اختیاری، مرحلهٔ مستقل)</strong></summary>
-<p>اگر سند قانونی یا مجوز معتبر داری که استفاده از امتیازهای تحلیلی مشتق‌شدهٔ
-<strong>همهٔ تجربه‌های انتخابی</strong> را پوشش می‌دهد، این بخش را تکمیل کن.
-لینک خود تجربه، سند مجوز نیست. اگر چنین سندی نداری، این بخش را خالی بگذار.</p>
-<label for="rights_document_url">آدرس HTTPS سند مجوز انتشار</label>
-<input id="rights_document_url" name="rights_document_url" type="url" maxlength="1500"
-value="{{ rights_document_url }}" placeholder="https://example.com/licence-or-permission"
-style="display:block;width:100%;max-width:850px;margin:8px 0">
-<p><strong>با زدن دکمهٔ زیر صراحتاً اعلام می‌کنی سند را خوانده‌ای و اعتبار و شمول آن را برای تمام موارد انتخابی بررسی کرده‌ای.</strong>
-تیک تأیید بررسی شخصی در قسمت بالا نیز لازم است.</p>
-<button class="button" name="action" value="rights" type="submit">
-ثبت فقط مجوز منبع برای تجربه‌های انتخابی
-</button>
-</details>
-{% endif %}
-<label style="display:block;margin:16px 0;padding:12px;border:1px solid #ccd3dd;border-radius:8px">
-<input type="checkbox" name="confirm_manual" value="yes" required>
-<strong>تأیید می‌کنم مواردی که برای این تصمیم انتخاب کرده‌ام، واقعاً شخصاً بررسی شده‌اند.</strong>
-</label>
-</form>
-{% else %}
-<p>پروندهٔ جدیدی با امتیاز معتبر و نقصِ قابل بررسی گروهی باقی نمانده است.</p>
-{% endif %}
-<p>هیچ‌یک از این دکمه‌ها نمرهٔ GPT-6 را تغییر یا منتشر نمی‌کند. انتشار فقط در
-<a href="{{ release_url }}">صفحهٔ مستقل انتشار شرکت</a> امکان‌پذیر است و بدون سند حقوقی معتبر مسدود می‌ماند.</p>
-</div>
-{% endblock %}
+<details class="jw-card"><summary>پرونده‌های مسدود یا جزئیات تکمیلی</summary>{% for row in rows %}{% if row.blocked %}<p>{{ row.exp.pk }} · {{ row.gap_labels|join:"، " }} · <a href="{% url 'admin:companies_company_experience_detail' company.pk row.exp.pk %}">مشاهدهٔ تجربه</a></p>{% endif %}{% endfor %}<p>پروندهٔ ردشده یا مسدود با تأیید گروهی قابل تغییر نیست.</p></details>
+<a class="jw-btn" href="{{ release_url }}">بازگشت به انتشار</a></main><script defer src="{% static 'companies/js/admin_workflow_v246.js' %}"></script>{% endblock %}

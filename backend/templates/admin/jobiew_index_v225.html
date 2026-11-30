@@ -1,36 +1,15 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
-<div id="content-main" dir="rtl" style="max-width:1040px;line-height:1.9">
-<header style="margin-bottom:22px">
-  <h1>مدیریت جابیو</h1>
-  <p>برای کار روزمره، یک شرکت را انتخاب کن؛ میز کار آن دقیقاً نشان می‌دهد چه چیزی قبلاً انجام شده و قدم بعدی چیست.</p>
-</header>
-<section class="module" style="padding:22px;margin-bottom:18px">
-<h2>از کجا شروع کنم؟</h2>
+<main class="jw-admin" dir="rtl">
+<header class="jw-hero"><span class="jw-kicker">مرکز عملیات جابیو</span><h1>مدیریت شرکت‌ها و تجربه‌ها</h1><p>یک شرکت را انتخاب کن، بررسی‌های باقی‌مانده را انجام بده و نتیجهٔ واقعی انتشار را ببین.</p></header>
 {% if perms.criteria_v2.view_criteriaanalysis and perms.experiences.view_publicexperience and perms.companies.view_company %}
-<p><a class="button default" href="{% url 'admin:companies_company_checkpoint_queue' %}">میز کار شرکت‌ها و مراحل باقی‌مانده</a></p>
-{% endif %}
-{% if perms.companies.view_company %}
-<p><a class="button" href="{% url 'admin:companies_company_changelist' %}">جست‌وجوی نام شرکت</a></p>
-{% endif %}
-{% if perms.experiences.view_publicexperience %}
-<p><a href="{% url 'admin:experiences_publicexperience_changelist' %}">مشاهدهٔ همهٔ تجربه‌ها و مصاحبه‌ها</a></p>
-{% endif %}
-<p>جریان کار: <strong>ورود دادهٔ معتبر → بازبینی امتیازهای شش‌معیاری → تکمیل مدارک باقی‌مانده → انتشار</strong>.
-مراحل تکمیل‌شده در پنل باقی می‌مانند و نیازی به تأیید دوباره نیست.</p>
-</section>
-<details class="module" style="padding:16px">
-<summary><strong>امکانات فنی و تاریخچهٔ حسابرسی</strong> (برای مواقع خاص)</summary>
-<p>این بخش برای مدیریت روزمره لازم نیست. داده‌ها و سوابق قدیمی حذف نشده‌اند.</p>
-{% for app in app_list %}
-<div class="app-{{ app.app_label }}">
-<h3>{{ app.name }}</h3>
-<ul>{% for model in app.models %}
-<li>{% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}{{ model.name }}{% endif %}
-{% if model.add_url %} · <a href="{{ model.add_url }}">افزودن رویداد</a>{% endif %}</li>
-{% endfor %}</ul>
+<section class="jw-card jw-primary"><h2>میز کار شرکت‌ها</h2><p>مسیر اصلی بررسی و انتشار. نام شرکت را وارد کن تا از همان مرحله‌ای که قبلاً متوقف شده‌ای ادامه بدهی.</p>
+<form action="{% url 'admin:companies_company_checkpoint_queue' %}" method="get" class="jw-search"><label for="company-search">نام شرکت</label><input id="company-search" type="search" name="q" placeholder="مثلاً کاریزما" maxlength="90"><button class="jw-btn primary">جست‌وجو و ادامهٔ کار</button></form>
+<a href="{% url 'admin:companies_company_checkpoint_queue' %}">مشاهدهٔ صف همهٔ شرکت‌های تحلیل‌شده</a>
+</section>{% endif %}
+<div class="jw-grid two">
+{% if perms.companies.view_company %}<section class="jw-card"><h2>فهرست کامل شرکت‌ها</h2><p>اطلاعات شرکت، هویت و موقعیت مکانی.</p><a class="jw-btn" href="{% url 'admin:companies_company_changelist' %}">همهٔ شرکت‌ها</a></section>{% endif %}
+{% if perms.experiences.view_publicexperience %}<section class="jw-card"><h2>تجربه‌ها و مصاحبه‌ها</h2><p>مشاهدهٔ متن‌ها و پرونده‌های منبع در آرشیو خصوصی.</p><a class="jw-btn" href="{% url 'admin:experiences_publicexperience_changelist' %}">همهٔ تجربه‌ها</a></section>{% endif %}
 </div>
-{% endfor %}
-</details>
-</div>
-{% endblock %}
+<details class="jw-card"><summary>امکانات فنی و تاریخچهٔ حسابرسی</summary><p>تنظیمات و رکوردهای فنی؛ برای گردش کار روزمره لازم نیست.</p>{% for app in app_list %}<h3>{{ app.name }}</h3><ul>{% for model in app.models %}<li>{% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}{{ model.name }}{% endif %}{% if model.add_url %} · <a href="{{ model.add_url }}">افزودن رویداد</a>{% endif %}</li>{% endfor %}</ul>{% endfor %}</details>
+</main>{% endblock %}
