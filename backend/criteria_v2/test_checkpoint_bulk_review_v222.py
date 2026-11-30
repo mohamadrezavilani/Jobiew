@@ -261,6 +261,30 @@ class BulkCheckpointV222Tests(TestCase):
             self.assertEqual(self.client.get(self.url, secure=True, HTTP_HOST='private.example.invalid').status_code, 200)
 
 
+    def test_focused_review_never_defaults_to_other_runs_or_accepts_multiple(self):
+        page = self.get_ready()
+        ready = [row['run'].pk for row in page.context['rows'] if not row['reason']]
+        with patch.dict('os.environ', FLAGS):
+            focused = self.client.get(self.url + '?focus=' + str(ready[0]))
+            self.assertContains(focused, 'name="selected"', count=1)
+            self.assertContains(focused, 'بررسی همین تجربه')
+            self.assertEqual(len(focused.context['display_rows']), 1)
+            wrong = self.client.post(self.url + '?focus=' + str(ready[0]), {
+                **self.approve_data(focused), 'focus': str(ready[0])})
+            self.assertEqual(wrong.status_code, 400)
+            self.assertFalse(CriteriaScoreReviewEvent.objects.exists())
+            good = self.client.post(self.url + '?focus=' + str(ready[0]), {
+                **self.approve_data(focused), 'selected': [str(ready[0])],
+                'focus': str(ready[0])})
+            self.assertEqual(good.status_code, 302)
+            self.assertEqual(CriteriaScoreReviewEvent.objects.count(), 1)
+            self.assertEqual(CriteriaScoreReviewEvent.objects.first().analysis_id, ready[0])
+            stale = self.client.get(self.url + '?focus=' + str(ready[0]))
+            self.assertContains(stale, 'این پرونده دیگر در صف بازبینی نیست')
+            self.assertNotContains(stale, 'name="selected"')
+            self.assertEqual(stale.context['display_ready_count'], 0)
+
+
 @override_settings(DEBUG=False, ALLOWED_HOSTS=['private.example.invalid'])
 class CheckpointStagingGuardV222Tests(TestCase):
     def setUp(self):
@@ -300,26 +324,3 @@ class CheckpointStagingGuardV222Tests(TestCase):
     def test_suffix_host_accepting_production_is_rejected(self):
         with self.assertRaises(CommandError):
             self.guard()
-
-    def test_focused_review_never_defaults_to_other_runs_or_accepts_multiple(self):
-        page = self.get_ready()
-        ready = [row['run'].pk for row in page.context['rows'] if not row['reason']]
-        with patch.dict('os.environ', FLAGS):
-            focused = self.client.get(self.url + '?focus=' + str(ready[0]))
-            self.assertContains(focused, 'name="selected"', count=1)
-            self.assertContains(focused, 'بررسی همین تجربه')
-            self.assertEqual(len(focused.context['display_rows']), 1)
-            wrong = self.client.post(self.url + '?focus=' + str(ready[0]), {
-                **self.approve_data(focused), 'focus': str(ready[0])})
-            self.assertEqual(wrong.status_code, 400)
-            self.assertFalse(CriteriaScoreReviewEvent.objects.exists())
-            good = self.client.post(self.url + '?focus=' + str(ready[0]), {
-                **self.approve_data(focused), 'selected': [str(ready[0])],
-                'focus': str(ready[0])})
-            self.assertEqual(good.status_code, 302)
-            self.assertEqual(CriteriaScoreReviewEvent.objects.count(), 1)
-            self.assertEqual(CriteriaScoreReviewEvent.objects.first().analysis_id, ready[0])
-            stale = self.client.get(self.url + '?focus=' + str(ready[0]))
-            self.assertContains(stale, 'این پرونده دیگر در صف بازبینی نیست')
-            self.assertNotContains(stale, 'name="selected"')
-            self.assertEqual(stale.context['display_ready_count'], 0)
