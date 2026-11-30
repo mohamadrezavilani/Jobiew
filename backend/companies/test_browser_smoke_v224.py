@@ -467,6 +467,8 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             self.assertIn('1 پرونده آمادهٔ انتشار است',page.locator('#publication-state').inner_text())
             self.assertEqual(page.locator('#publish-form').count(),1)
             page.screenshot(path=str(directory/'admin-release-ready-mobile.png'),full_page=True,animations='disabled')
-            self.assertEqual(ExperienceReviewEvent.objects.filter(review_field='copyright').count(),1)
-            self.assertEqual(CriteriaScoreReviewEvent.objects.count(),1)
-            self.assertFalse(CriteriaCompanyReleaseEvent.objects.exists())
+        # Playwright's sync API owns an event loop while the browser is open.
+        # Inspect the DB only after the browser context has exited.
+        self.assertEqual(ExperienceReviewEvent.objects.filter(review_field='copyright').count(),1)
+        self.assertEqual(CriteriaScoreReviewEvent.objects.count(),1)
+        self.assertFalse(CriteriaCompanyReleaseEvent.objects.exists())
