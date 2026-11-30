@@ -113,8 +113,24 @@ def company_bulk_review(request, pk):
             ))
         latest_release = CriteriaCompanyReleaseEvent.objects.filter(
             company=company).first()
+        # Focus only narrows the displayed/selected rows. Keep the entire
+        # existing company snapshot and POST validation unchanged.
+        raw_focus = request.GET.get('focus', '')
+        focus_row = next((row for row in rows
+                          if str(row['run'].pk) == raw_focus), None)
+        display_rows = [focus_row] if focus_row is not None else rows
+        focus_axes = []
+        if focus_row and not focus_row['reason']:
+            from .registry import axes_for
+            run = focus_row['run']
+            axis_map = {axis.key: axis for axis in run.axis_scores.all()}
+            focus_axes = [{'definition': axis, 'item': axis_map[axis.key]}
+                          for axis in axes_for(run.experience.source_kind)]
         response = _private(request, 'criteria_v2/checkpoint_bulk_review_v222.html', {
             'company': company, 'rows': rows, 'ready_count': len(ready),
+            'display_rows': display_rows, 'focus_row': focus_row,
+            'focus_axes': focus_axes,
+            'display_ready_count': sum(not row['reason'] for row in display_rows),
             'total_count': len(rows), 'token': token, 'cap': MAX_COMPANY_RUNS,
             'reviewed_count': persisted['reviewed_count'],
             'approved_count': persisted['approved_count'],
@@ -191,5 +207,7 @@ def company_bulk_review(request, pk):
             approved_runs += 1
     messages.success(request, f'{approved_runs} پرونده بازبینی و در حسابرسی خصوصی ثبت شد؛ انتشار عمومی انجام نشد.')
     if request.resolver_match.url_name == 'companies_company_checkpoint_bulk':
+        if request.POST.get('return_to') == 'workflow':
+            return redirect('admin:companies_company_workflow', object_id=pk)
         return redirect('admin:companies_company_checkpoint_bulk', object_id=pk)
     return redirect('dual-checkpoint-bulk-v222', pk=pk)

@@ -2,7 +2,7 @@
 {% load static %}
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'companies/css/company_experiences_v103.css' %}">{% endblock %}
 {% block content %}
-<main class="wi-x" dir="rtl">
+<main class="wi-x jw-admin" dir="rtl">
   <div class="wi-x-bar">
     <div>
       <p class="wi-x-over">پروندهٔ خصوصی · مشاهدهٔ نظرها و شواهد</p>
@@ -64,6 +64,7 @@
       <td class="wi-x-quick-actions">
         <a class="button default" href="{% url 'admin:companies_company_experience_detail' company.pk exp.pk %}">متن و شش معیار</a>
         {% if exp.six_run and can_view_six %}
+          {% if exp.six_run.review_status == 'pilot_unverified' and perms.criteria_v2.add_criteriascorereviewevent %}<a class="jw-btn" href="{% url 'admin:companies_company_checkpoint_bulk' company.pk %}?focus={{ exp.six_run.pk }}">بازبینی همین نظر</a>{% endif %}
           <a class="button" href="{% url 'admin:companies_company_experience_claude' company.pk exp.pk %}">
             {% if exp.claude_run %}مشاهدهٔ نتیجهٔ Claude{% else %}بررسی اختیاری با Claude{% endif %}
           </a>

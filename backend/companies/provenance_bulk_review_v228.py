@@ -197,7 +197,8 @@ def provenance_review(admin_view, request, object_id):
             'copyright' in row['gaps'] for row in rows if row['eligible'])
         stage = ('rights' if request.POST.get('action') == 'rights' else
                  'standard' if request.method == 'POST' else
-                 'rights' if request.GET.get('stage') == 'rights' or not normal_remaining else 'standard')
+                 request.GET['stage'] if request.GET.get('stage') in ('standard', 'rights') else
+                 'rights' if not normal_remaining else 'standard')
         if request.method == 'GET' and stage == 'rights':
             selected_ids = set()
         normal_rows = [row for row in rows if any(g in STANDARD_SCOPES['standard'] for g in row['gaps'])]

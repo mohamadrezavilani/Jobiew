@@ -386,3 +386,47 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     self.assertIn('family=tech_product_data', page.url)
                     self.assertEqual(page.locator('.matrix-wrap tbody tr').count(), 6)
                     self.assertEqual(errors, [], '\n'.join(errors))
+
+
+    def test_operational_admin_desktop_mobile_and_single_review(self):
+        from unittest.mock import patch
+        from criteria_v2.engine_v207 import story_digest, story_from_experience
+        from criteria_v2.management.commands.stage_dual6_checkpoint_v218 import stage_one
+        from criteria_v2.models import CriteriaAnalysis, CriteriaScoreReviewEvent
+        exp=PublicExperience.objects.create(company=self.company,source_kind='work',
+            title='Synthetic admin review',body='پرداخت حقوق مرتب بود و قرارداد روشن بود.',
+            source_url='https://example.test/admin-v246',source_site='example.test',
+            content_sha256='e'*64)
+        stage_one({'experience_id':exp.pk,'company_id':self.company.pk,'kind':'work',
+            'source_content_sha256':exp.content_sha256,
+            'story_sha256':story_digest(story_from_experience(exp)),
+            'review_status':'unverified_private_proposal','model_name':'synthetic-admin-v246',
+            'prediction':{'detected_kind':'work','kind_confidence':95,
+                'dimensions':{axis.key: {'score':8 if index==0 else None,
+                    'confidence':90 if index==0 else 0,
+                    'evidence':'پرداخت حقوق مرتب بود' if index==0 else '',
+                    'explanation':'شاهد صریح پرداخت حقوق' if index==0 else 'شاهدی در این محور وجود ندارد'}
+                    for index,axis in enumerate(axes_for('work'))}}})
+        run=CriteriaAnalysis.objects.get(experience=exp)
+        flags={**self.flags,'JOBIEW_PRIVATE_PILOT_DASHBOARD_ENABLED':'1'}
+        with patch.dict(os.environ,flags):
+            for width in (1280,390):
+                with self.subTest(width=width), self.browser_page(width,844) as page:
+                    urls=[
+                        ('admin-home',reverse('admin:index')),
+                        ('admin-queue',reverse('admin:companies_company_checkpoint_queue')),
+                        ('admin-workflow',reverse('admin:companies_company_workflow',args=[self.company.pk])),
+                        ('admin-release',reverse('admin:companies_company_checkpoint_release',args=[self.company.pk])),
+                        ('admin-review',reverse('admin:companies_company_checkpoint_bulk',args=[self.company.pk])+'?focus='+str(run.pk))]
+                    for name,url in urls:
+                        response=page.goto(self.live_server_url+url,wait_until='load')
+                        self.assertEqual(response.status,200,url)
+                        self.assertEqual(page.locator('.jw-admin').count(),1)
+                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),width+2,name)
+                        directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
+                        directory.mkdir(parents=True,exist_ok=True)
+                        page.screenshot(path=str(directory/(name+'-'+str(width)+'.png')),full_page=True,animations='disabled')
+                    self.assertEqual(page.locator('input[name="selected"]').count(),1)
+                    self.assertTrue(page.locator('input[name="selected"]').is_checked())
+                    self.assertIn('بررسی همین تجربه',page.locator('body').inner_text())
+        self.assertFalse(CriteriaScoreReviewEvent.objects.exists())

@@ -2,9 +2,9 @@
 {% load static %}
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'companies/css/company_experiences_v103.css' %}">{% endblock %}
 {% block content %}
-<main class="wi-x" dir="rtl">
+<main class="wi-x jw-admin" dir="rtl">
   <div class="wi-x-bar"><div><p class="wi-x-over">متن کامل محتوای واردشده · فقط مدیران</p><h1>{{ experience.title }}</h1><p>{{ company.display_name }} · {{ experience.get_source_kind_display }}{% if experience.job_title %} · {{ experience.job_title }}{% endif %}</p></div>
-    <div class="wi-x-nav"><a href="{{ company_experiences_url }}">بازگشت به نظرهای شرکت</a><a href="{{ company_change_url }}">مشخصات شرکت</a>{% if experience.safe_source_url %}<a href="{{ experience.safe_source_url }}" target="_blank" rel="noopener noreferrer">منبع اصلی ↗</a>{% endif %}</div></div>
+    <div class="wi-x-nav"><a href="{% url 'admin:companies_company_workflow' company.pk %}">میز کار شرکت</a><a href="{{ company_experiences_url }}">بازگشت به نظرهای شرکت</a><a href="{{ company_change_url }}">مشخصات شرکت</a>{% if experience.safe_source_url %}<a href="{{ experience.safe_source_url }}" target="_blank" rel="noopener noreferrer">منبع اصلی ↗</a>{% endif %}</div></div>
   <div class="wi-x-detail-grid">
     <section class="wi-x-panel"><h2>متن تجربه / مصاحبه</h2>
       <dl class="wi-x-meta"><div><dt>تاریخ انتشار در منبع</dt><dd>{{ experience.published_jalali|default:'نامشخص' }}</dd></div><div><dt>دوره اشتغال</dt><dd>{{ experience.employment_period_jalali|default:'نامشخص' }}</dd></div><div><dt>زمان ورود به Jobiew</dt><dd>{{ experience.imported_at|date:'Y/m/d H:i' }}</dd></div></dl>
@@ -47,6 +47,11 @@
           {% endfor %}
         </tbody>
       </table>
+    {% endif %}
+    {% if can_view_six and six_run and six_integrity_ok and six_run.review_status == 'pilot_unverified' and perms.criteria_v2.add_criteriascorereviewevent %}
+      <div class="jw-card jw-primary"><h3>آمادهٔ بازبینی همین تجربه؟</h3><p>پس از مشاهدهٔ متن و شواهد، فقط همین پرونده را تأیید کن. مجوز منبع و انتشار جداست.</p><a class="jw-btn primary" href="{% url 'admin:companies_company_checkpoint_bulk' company.pk %}?focus={{ six_run.pk }}">تأیید همین تجربه</a></div>
+    {% elif can_view_six and six_run and six_run.review_status == 'approved' %}
+      <p class="jw-card jw-good">نمره‌های این تجربه بازبینی شده‌اند؛ نیازی به تأیید مجدد نیست. <a href="{% url 'admin:companies_company_checkpoint_sources' company.pk %}">مدارک باقی‌مانده</a></p>
     {% endif %}
     {% if can_view_six and six_run %}
     <section class="module wi-x-claude-shortcut" style="padding:12px;margin:14px 0">
