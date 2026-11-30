@@ -116,20 +116,24 @@ def company_bulk_review(request, pk):
         # Focus only narrows the displayed/selected rows. Keep the entire
         # existing company snapshot and POST validation unchanged.
         raw_focus = request.GET.get('focus', '')
+        focus_requested = 'focus' in request.GET
         focus_row = next((row for row in rows
                           if str(row['run'].pk) == raw_focus), None)
-        display_rows = [focus_row] if focus_row is not None else rows
+        display_rows = ([focus_row] if focus_row is not None else []) if focus_requested else rows
         focus_axes = []
+        focus_story = ''
         if focus_row and not focus_row['reason']:
             from .registry import axes_for
             run = focus_row['run']
+            focus_story = story_from_experience(run.experience)
             axis_map = {axis.key: axis for axis in run.axis_scores.all()}
             focus_axes = [{'definition': axis, 'item': axis_map[axis.key]}
                           for axis in axes_for(run.experience.source_kind)]
         response = _private(request, 'criteria_v2/checkpoint_bulk_review_v222.html', {
             'company': company, 'rows': rows, 'ready_count': len(ready),
             'display_rows': display_rows, 'focus_row': focus_row,
-            'focus_axes': focus_axes,
+            'focus_axes': focus_axes, 'focus_story': focus_story,
+            'focus_unavailable': focus_requested and focus_row is None,
             'display_ready_count': sum(not row['reason'] for row in display_rows),
             'total_count': len(rows), 'token': token, 'cap': MAX_COMPANY_RUNS,
             'reviewed_count': persisted['reviewed_count'],
@@ -157,6 +161,11 @@ def company_bulk_review(request, pk):
             len(selected_raw) != len(set(selected_raw))):
         return HttpResponse('INVALID_BULK_REVIEW_SELECTION', status=400)
     selected_ids = {int(x) for x in selected_raw}
+    if 'focus' in request.GET or 'focus' in request.POST:
+        expected = request.GET.get('focus', request.POST.get('focus', ''))
+        if (len(selected_ids) != 1 or expected != str(next(iter(selected_ids)))
+                or request.POST.get('focus', expected) != expected):
+            return HttpResponse('INVALID_FOCUSED_REVIEW_SELECTION', status=400)
     with transaction.atomic():
         # Serialize competing reviewers, and lock each source to prevent stale
         # company/source changes while human decisions are recorded.

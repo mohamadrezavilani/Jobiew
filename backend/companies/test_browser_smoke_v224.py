@@ -394,7 +394,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
         from criteria_v2.management.commands.stage_dual6_checkpoint_v218 import stage_one
         from criteria_v2.models import CriteriaAnalysis, CriteriaScoreReviewEvent
         exp=PublicExperience.objects.create(company=self.company,source_kind='work',
-            title='Synthetic admin review',body='پرداخت حقوق مرتب بود و قرارداد روشن بود.',
+            title='Synthetic admin review',body='پرداخت حقوق مرتب بود و قرارداد روشن بود. در زمان همکاری، پرداخت‌ها منظم بود و سایر موارد را تجربه نکردم.',
             source_url='https://example.test/admin-v246',source_site='example.test',
             content_sha256='e'*64)
         stage_one({'experience_id':exp.pk,'company_id':self.company.pk,'kind':'work',

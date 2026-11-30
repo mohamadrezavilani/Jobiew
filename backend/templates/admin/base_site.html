@@ -1,6 +1,6 @@
 {% extends "admin/base.html" %}
 {% load i18n static %}
-{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}{{ title }} | {{ site_title|default:'پنل مدیریت جابیو' }}{% endblock %}
 {% block extrahead %}
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'companies/css/admin_workflow_v246.css' %}">
