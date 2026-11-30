@@ -45,7 +45,7 @@ def company_workflow(admin_view, request, object_id):
     ordinary_ready = not any(blockers[f + '_missing'] for f in (
         'attribution', 'independence', 'classification'))
     rights_ready = blockers['copyright_missing'] == 0
-    needs_score_review = bool(summary['pending'])
+    needs_score_review = bool(blockers['pending'])
     current_snapshot = bool(
         public['release'] and public['release'].decision == 'published'
         and public['release'].approved_runs == proofs)

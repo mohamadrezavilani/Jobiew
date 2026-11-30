@@ -206,7 +206,9 @@ def provenance_review(admin_view, request, object_id):
         for row in rows:
             if row['eligible'] and 'copyright' in row['gaps']:
                 grouped.setdefault(row['exp'].source_site, []).append(row)
-        rights_groups = [{'site': site or 'منبع بدون نام ثبت‌شده', 'rows': items, 'count': len(items)}
+        rights_groups = [{'site': site or 'منبع بدون نام ثبت‌شده', 'rows': items, 'count': len(items),
+                          'document_value': request.POST.get('rights_document_url', '')
+                          if request.method == 'POST' and any(row['exp'].pk in selected_ids for row in items) else ''}
                          for site, items in sorted(grouped.items())]
         public_state = company_publication_state(company)
         ctx = {
