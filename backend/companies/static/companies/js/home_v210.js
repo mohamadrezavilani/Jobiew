@@ -56,6 +56,7 @@
 
   const mapEl = document.getElementById('home-map');
   const fallback = document.getElementById('map-fallback');
+  const mapcount = document.getElementById('mapcount');
   const heading = document.getElementById('map-fallback-title');
   const description = document.getElementById('map-fallback-text');
   if (!mapEl || !fallback || !heading || !description) return;
@@ -66,6 +67,7 @@
     description.textContent = explanation;
     fallback.hidden = false;
     mapEl.hidden = true;
+    if (mapcount) mapcount.hidden = true;
     rows.forEach(row => { const button = row.querySelector('.company-map-select'); if (button) button.hidden = true; });
   };
   const isValid = feature => {
@@ -187,11 +189,18 @@
         }
         bounds.extend(coords);
       }
+      if (mapcount) {
+        mapcount.textContent = markers.size.toLocaleString('fa-IR') + ' مکان تأییدشده در این صفحه';
+        mapcount.hidden = false;
+      }
       if (markers.size > 1) map.fitBounds(bounds, {padding: 55, maxZoom: 13});
       else map.setCenter(features[0].geometry.coordinates);
+      let loaded = false;
+      map.on('load', () => { loaded = true; });
       map.on('error', () => {
-        // Tiles may fail independently; preserve the HTML list as fallback.
-        status('در نمایش نقشه اختلال پیش آمده است', 'فهرست شرکت‌ها بدون نقشه در دسترس است.');
+        // Tile errors after initial successful load must not erase the entire
+        // working map or the selected result.
+        if (!loaded) status('در نمایش نقشه اختلال پیش آمده است', 'فهرست شرکت‌ها بدون نقشه در دسترس است.');
       });
     } catch (_) {
       status('نقشه در این مرورگر در دسترس نیست', 'فهرست شرکت‌ها و لینک مکان‌های تأییدشده همچنان قابل استفاده‌اند.');
