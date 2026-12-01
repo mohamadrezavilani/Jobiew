@@ -134,23 +134,25 @@ def _score_sort(company, scores, sort):
     return (0, -float(average or 0), -coverage, company.display_name, company.pk)
 
 
-def discovery_context(request):
+def discovery_context(request, *, map_only=False):
     """Never filter only the first 24 cards: compute matches before pagination."""
     requested_kind = request.GET.get('mode', 'work')
     kind = requested_kind if requested_kind in ('work', 'interview') else 'work'
     criteria = parse_discovery_filters(request.GET, kind)
     sort, coverage = criteria['sort'], criteria['coverage']
+    if map_only and sort in ('most', 'name'):
+        sort = 'ai_count'  # reference default while direct user voting is disabled
     family, minimums = criteria['family'], criteria['minimums']
     advanced = bool(minimums or family or coverage != 'all' or sort in ('ai_score', 'ai_count'))
     # Ordinary browsing gets a page. Advanced filters must instead compute a
     # full, released, rights-checked result BEFORE pagination; skip the base
     # directory COUNT and page read that would be thrown away.
-    context = homepage_context(request, paginate=not advanced)
+    context = homepage_context(request, paginate=not advanced, map_only=map_only)
     scorecards = {}
     if advanced:
         qs = directory_queryset(q=context['q'], mode=kind,
                                 verified=context['verified'],
-                                has_records=context['has_records'])
+                                has_records=context['has_records'], map_only=map_only)
         order = ('display_name', 'pk') if sort == 'name' else (
             '-experience_count', 'display_name', 'pk')
         qs = qs.order_by(*order)
@@ -226,6 +228,9 @@ def discovery_context(request):
     kept = [(key, raw.get(key)) for key in valid
             if key in raw and key != 'page']
     # Stable ordering makes shareable URLs deterministic.
+    if map_only:
+        kept = [(key, value) for key, value in kept if key != 'sort']
+        kept.append(('sort', sort))
     kept.sort(key=lambda pair: pair[0])
     from urllib.parse import urlencode
     preserved = urlencode(kept)

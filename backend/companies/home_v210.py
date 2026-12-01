@@ -71,7 +71,7 @@ def public_design(request):
 
 def render_design(request, *, private):
     try:
-        context = discovery_context(request)
+        context = discovery_context(request, map_only=not private)
     except InvalidDiscoveryFilter as error:
         if private:
             return HttpResponseBadRequest(str(error))
@@ -99,7 +99,30 @@ def render_design(request, *, private):
     context.update({'cards': cards, 'private_preview': private,
                     'home_action': reverse('home-v210-preview' if private else 'company-index'),
                     'profile_preview_enabled': private and os.environ.get('JOBIEW_COMPANY_V210_PREVIEW_ENABLED', '0') == '1'})
-    response = render(request, 'companies/home_v210.html', context)
+    if not private:
+        from .map_visibility_v232 import verified_company_locations
+        ids = [card['company'].pk for card in cards]
+        locations = {pk: [float(lon), float(lat)] for pk, lon, lat in
+                     verified_company_locations().filter(company_id__in=ids)
+                     .values_list('company_id', 'longitude', 'latitude')}
+        if set(ids) != set(locations):
+            # A location was revoked between eligibility and serialization.
+            return apply_homepage_headers(render(
+                request, 'companies/discovery_unavailable_v236.html', status=409),
+                private=False)
+        context['discovery_payload'] = {
+            'mode': context['mode'],
+            'cards': [{'id': str(card['company'].pk),
+                       'name': card['company'].display_name,
+                       'coordinates': locations[card['company'].pk],
+                       'average': card['average'],
+                       'ai': {'coverage_count': card['ai']['coverage_count'],
+                              'axes': [{k: axis[k] for k in ('label', 'score', 'count', 'sufficiency')}
+                                       for axis in card['ai']['axes']]}}
+                      for card in cards],
+        }
+    response = render(request, 'companies/home_v210.html' if private else
+                      'companies/home_reference_v252.html', context)
     generation = context.get('projection_generation')
     if generation is not None:
         # A separate rights/hold write may land while building the response.

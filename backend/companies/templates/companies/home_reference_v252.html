@@ -1,0 +1,199 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="description" content="کشف شرکت‌ها؛ مکان‌های تأییدشده و فقط امتیازهای منتشرشده.">
+<title>{% if private_preview %}پیش‌نمایش خصوصی نسخهٔ جدید جابیو{% else %}جابیو | کشف و مقایسهٔ شرکت‌ها{% endif %}</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}">
+<link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
+<link rel="stylesheet" href="{% static 'companies/css/home_v210.css' %}">
+<link rel="stylesheet" href="{% static 'companies/css/home_v248.css' %}?v=251">
+<link rel="stylesheet" href="{% static 'companies/css/reference_v251.css' %}">
+<link rel="stylesheet" href="{% static 'companies/css/home_reference_v252.css' %}">
+<script defer src="{% static 'companies/js/home_reference_v252.js' %}"></script>
+<script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
+</head>
+<body class="home-v210" data-reference-interactions="252" data-evaluation="{{ mode }}" data-geojson-url="{% url 'verified-company-locations' %}" data-map-url="{% url 'company-map' %}">
+<a class="wi-skip" href="#main-content">رفتن به محتوای صفحه</a>
+<header class="top">
+ <div class="brand"><a href="{% url 'company-index' %}"><img class="brand-logo" src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="142" height="45"></a></div>
+ <nav aria-label="راهبری اصلی"><b class="nav-active" aria-current="page">کشف شرکت‌ها</b>
+ <a id="compare-nav" href="{% url 'company-compare' %}?kind={{ mode }}{% if job_family %}&amp;family={{ job_family|urlencode }}{% endif %}">مقایسه شرکت‌ها</a>
+ <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
+ <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a></nav>
+ <div class="actions">{% if private_preview %}<a class="btn" href="{% url 'company-index' %}">صفحهٔ فعلی</a>{% endif %}<button class="btn deferred-action" type="button" disabled title="در فاز بعد">ورود / ثبت‌نام</button><button class="btn primary deferred-action" type="button" disabled title="ثبت تجربه پس از فعال‌سازی رأی‌دهی">ثبت تجربه</button><a class="btn home-compare-v248 mobile-compare-v251" href="{% url 'company-compare' %}?kind={{ mode }}{% if job_family %}&amp;family={{ job_family|urlencode }}{% endif %}">مقایسه شرکت‌ها</a></div>
+</header>
+{% if private_preview %}<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی جدید با داده‌های واقعی؛ فقط امتیازهای دارای تصمیم انتشار نمایش داده می‌شوند. رأی مستقیم کاربران هنوز فعال نیست.</p>{% endif %}
+<main id="main-content">
+ <section class="intro">
+  <div class="intro-identity"><img class="intro-mark" src="{% static 'companies/img/jobiew_symbol_home_v219.svg' %}" alt="" width="62" height="71">
+   <div><h1><span class="intro-brand-name">جاب<span class="intro-brand-ending">یو</span>؛</span> شناخت بهتر، انتخاب آگاهانه‌تر</h1>
+   <p>تجربه‌های کار و مصاحبه را بررسی کن؛ شرکت‌ها را بر اساس حوزهٔ شغلی و معیارهای مهمت بشناس.</p></div>
+  </div>
+  <form method="get" action="{{ home_action }}" role="search">
+    <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="sort" value="{{ sort }}">
+     <input type="hidden" name="coverage" value="{{ coverage }}">
+     {% if job_family %}<input type="hidden" name="family" value="{{ job_family }}">{% endif %}
+     {% for axis in filter_axes %}{% if axis.minimum != None %}<input type="hidden" name="{{ axis.name }}" value="{{ axis.minimum }}">{% endif %}{% endfor %}
+    {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}
+    {% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
+    <div class="search">
+    <input id="search" name="q" type="search" value="{{ q }}" maxlength="100" aria-label="نام شرکت" placeholder="نام شرکت را جست‌وجو کن…"><button class="home-search-submit" type="submit" aria-label="جست‌وجو" title="جست‌وجو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button></div>
+  </form>
+ </section>
+ <section class="workspace panel" aria-label="کشف شرکت‌ها">
+  <div class="maptop workspace-title">
+   <div class="evaluation-switch" role="group" aria-label="نوع ارزیابی">
+    <a data-mode="work" class="mode-button{% if mode == 'work' %} selected{% endif %}" href="?mode=work&amp;q={{ q|urlencode }}&amp;sort={{ sort }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}" {% if mode == 'work' %}aria-current="true"{% endif %}>شرایط کاری</a>
+    <a data-mode="interview" class="mode-button{% if mode == 'interview' %} selected{% endif %}" href="?mode=interview&amp;q={{ q|urlencode }}&amp;sort={{ sort }}{% if verified %}&amp;verified=1{% endif %}{% if has_records %}&amp;has_records=1{% endif %}" {% if mode == 'interview' %}aria-current="true"{% endif %}>شرایط مصاحبه</a>
+   </div>
+   <p class="evaluation-context-note" id="evaluation-context-note">{% if mode == 'work' %}تجربهٔ افراد از شرایط کار در شرکت‌ها{% else %}تجربهٔ متقاضیان از فرایند مصاحبهٔ شرکت‌ها{% endif %}</p>
+   <div class="workspace-heading-actions">
+    <form method="get" action="{{ home_action }}" class="discovery-tools">
+     <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="mode" value="{{ mode }}">
+      <input type="hidden" name="coverage" value="{{ coverage }}">
+      {% if job_family %}<input type="hidden" name="family" value="{{ job_family }}">{% endif %}
+      {% for axis in filter_axes %}{% if axis.minimum != None %}<input type="hidden" name="{{ axis.name }}" value="{{ axis.minimum }}">{% endif %}{% endfor %}
+     {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}
+     {% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
+     <button type="button" class="tool" id="open" aria-controls="drawer" aria-expanded="false" aria-haspopup="dialog"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>فیلترها{% if filter_active_count %} ({{ filter_active_count }}){% endif %}</button>
+     <label class="sort-control" for="sort"><span>مرتب‌سازی:</span>
+      <select class="tool" id="sort" name="sort">
+       <option value="users_count" disabled>بیشترین تجربهٔ کاربران</option>
+       <option value="users_score" disabled>بالاترین امتیاز کاربران</option>
+       <option value="ai_count"{% if sort == 'ai_count' %} selected{% endif %}>بیشترین متن تحلیل‌شده</option>
+       <option value="ai_score"{% if sort == 'ai_score' %} selected{% endif %}>بالاترین امتیاز تحلیل متن‌ها</option>
+      </select>
+     </label><button class="tool sort-submit-v251" type="submit">اعمال ترتیب</button>
+    </form>
+   </div>
+  </div>
+  <div class="discovery-results-bar">
+   <div class="map-results-heading"><div class="map-results-title"><h2>شرکت‌ها روی نقشه</h2></div>
+    <div class="active-filters">{% for filter in active_filters %}<a class="active-filter-chip" href="?{{ filter.query }}" aria-label="حذف فیلتر: {{ filter.label }}">{{ filter.label }} <span aria-hidden="true">×</span></a>{% endfor %}{% if active_filters %}<a class="clear-filter-link" href="?{{ clear_filters_query }}">حذف همهٔ فیلترها</a>{% endif %}</div>
+   </div>
+   <div class="listtitles"><span>شرکت <small>({{ company_count }})</small></span><span>امتیاز کاربران</span><span>تحلیل متن‌ها</span></div>
+  </div>
+  <section class="mapbox" aria-label="نقشهٔ مکان‌های تأییدشده">
+   <div class="map"><div id="home-map" role="application" aria-label="نقشهٔ مکان‌های تأییدشدهٔ شرکت‌های همین فهرست" hidden></div>
+    <div id="map-fallback" role="status"><div><strong id="map-fallback-title">در حال بررسی موقعیت‌های تأییدشده…</strong><p id="map-fallback-text">هیچ مکان یا پین فرضی نمایش داده نمی‌شود.</p>
+    <a href="{% url 'company-map' %}">نقشهٔ مستقل جابیو</a></div></div>
+    <div id="mapcount" class="map-count-card" role="status" aria-live="polite" hidden></div>
+   </div>
+  </section>
+  <section class="companies-panel" aria-label="فهرست نتایج">
+    <p class="home-source-note-v248">رأی مستقیم کاربران هنوز در دسترس نیست؛ خط تیره یعنی بدون داده.</p>
+    <div class="list" id="list">
+     {% for item in cards %}
+     <article class="company" data-company-id="{{ item.company.pk }}" tabindex="0" aria-label="انتخاب {{ item.company.display_name }} روی نقشه">
+      <a class="company-logo-link" href="{% if profile_preview_enabled %}{% url 'company-v210-preview' item.company.pk %}{% if job_family %}?family={{ job_family|urlencode }}{% endif %}{% else %}{% url 'company-detail' item.company.pk %}{% if not private_preview and job_family %}?family={{ job_family|urlencode }}{% endif %}{% endif %}" tabindex="-1" aria-hidden="true"><span class="logo">{{ item.company.display_name|slice:':1' }}</span></a>
+      <div class="company-identity-v248"><a class="cname company-name-link" href="{% if profile_preview_enabled %}{% url 'company-v210-preview' item.company.pk %}{% if job_family %}?family={{ job_family|urlencode }}{% endif %}{% else %}{% url 'company-detail' item.company.pk %}{% if not private_preview and job_family %}?family={{ job_family|urlencode }}{% endif %}{% endif %}">{{ item.company.display_name }}</a><div class="company-rating-counts"><span>— امتیاز توسط کاربران</span><span>{{ item.ai.coverage_count }} امتیاز از تحلیل متن‌ها</span></div></div>
+      <div class="companypreview">
+       <div class="radar-source"><button type="button" class="radartrigger" data-source="users" aria-label="پیش‌نمایش امتیاز کاربران" aria-describedby="radarpopup"><svg class="miniradar empty-radar-v251" viewBox="0 0 160 160" role="img" aria-label="هنوز در دسترس نیست"><polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#dbe5ed" stroke-width="1.6"/>
+<polygon points="80,52.5 103.8,66.25 103.8,93.75 80,107.5 56.2,93.75 56.2,66.25" fill="none" stroke="#e3eaf1" stroke-width="1.2"/>
+<path d="M80 25V135M127.6 52.5L32.4 107.5M127.6 107.5L32.4 52.5" stroke="#e3eaf1" fill="none" stroke-width="1.2"/><text x="80" y="84" text-anchor="middle" dominant-baseline="middle" font-size="29" font-weight="800" fill="#07577d">—</text></svg></button></div>
+       <div class="radar-source score-cell-v248"><button type="button" class="radartrigger" data-source="ai" aria-label="پیش‌نمایش تحلیل متن‌ها" aria-describedby="radarpopup">
+        <svg class="miniradar small-hex{% if item.ai.available %} score-main-v248{% else %} empty-radar-v251{% endif %}" viewBox="0 0 160 160" role="img" aria-label="{% if item.ai.available %}میانگین {{ item.average }} از ۱۰{% else %}امتیاز قابل انتشار ندارد{% endif %}">
+         <polygon points="80,25 127.6,52.5 127.6,107.5 80,135 32.4,107.5 32.4,52.5" fill="none" stroke="#dbe5ed" stroke-width="1.6"/>
+<polygon points="80,52.5 103.8,66.25 103.8,93.75 80,107.5 56.2,93.75 56.2,66.25" fill="none" stroke="#e3eaf1" stroke-width="1.2"/>
+<path d="M80 25V135M127.6 52.5L32.4 107.5M127.6 107.5L32.4 52.5" stroke="#e3eaf1" fill="none" stroke-width="1.2"/>
+         {% if item.polygon %}<polygon points="{{ item.polygon }}" fill="#2876B929" stroke="{% if mode == 'work' %}#2876B9{% else %}#21A6A0{% endif %}" stroke-width="2.8"/>{% endif %}
+         {% for p in item.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="{% if p.sufficiency == 'sufficient' %}#2876B9{% else %}#d99a37{% endif %}"><title>{{ p.label }}: {{ p.score }} از ۱۰</title></circle>{% endfor %}
+         <text x="80" y="84" text-anchor="middle" dominant-baseline="middle" fill="#07577d" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round" font-size="29" font-weight="800">{% if item.ai.available %}{{ item.average }}{% else %}—{% endif %}</text>
+        </svg></button>
+       </div>
+      </div>
+     </article>
+     {% empty %}
+      <div class="no-results"><h3>نتیجه‌ای پیدا نشد</h3><p>شرکتی با مکان تأییدشده و این شرایط پیدا نشد. نبود داده به معنی امتیاز پایین نیست.</p><a class="btn" href="?{{ clear_filters_query }}">پاک کردن فیلترها</a></div>
+     {% endfor %}
+    </div>
+    <div class="radar-data-legend home-legend-v248" aria-label="راهنمای کفایت اطلاعات"><span><i class="radar-key-sufficient"></i>اطلاعات کافی</span><span><i class="radar-key-partial"></i>اطلاعات محدود</span><span><i class="radar-key-missing"></i>بدون داده</span></div>
+    <nav class="pagination" aria-label="صفحه‌بندی">
+    {% if page.has_previous %}<a href="?{{ preserved_query }}&amp;page={{ page.previous_page_number }}">صفحهٔ قبل</a>{% endif %}
+    <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{{ preserved_query }}&amp;page={{ page.next_page_number }}">صفحهٔ بعد</a>{% endif %}
+    </nav>
+  </section>
+ </section>
+ <section class="home-info home-start" aria-labelledby="home-start-title">
+  <div class="home-section-heading"><h2 id="home-start-title">از کجا شروع کنم؟</h2><p>نام شرکت را می‌دانی یا هنوز در حال انتخابی؟ از معیارهای خودت شروع کن.</p></div>
+  <ol class="home-start-grid">
+   <li><span class="home-step" aria-hidden="true">۱</span><h3>شرکت‌ها را پیدا کن</h3><p>نام شرکت را جست‌وجو کن یا شرکت‌های روی نقشه را ببین. انتخاب یک شرکت، ردیف آن را در لیست و پین آن را روی نقشه مشخص می‌کند.</p></li>
+   <li><span class="home-step" aria-hidden="true">۲</span><h3>معیارهای مهمت را مشخص کن</h3><p>کار یا مصاحبه را انتخاب کن؛ حداقل نمره، پوشش داده و حوزهٔ شغلی را در فیلترها تعیین کن.</p></li>
+   <li><span class="home-step" aria-hidden="true">۳</span><h3>امتیاز و تعداد تجربه را بخوان</h3><p>با نگه‌داشتن نشانگر روی هر شش‌ضلعی، نمره و تعداد تجربهٔ هر بُعد را ببین؛ نام شرکت را برای دیدن پروفایل انتخاب کن.</p></li>
+  </ol>
+ </section>
+ <section class="home-info home-reading" aria-labelledby="home-reading-title">
+  <div class="home-section-heading"><h2 id="home-reading-title">قبل از مقایسه، امتیازها را بشناس</h2><p>میانگین یک شروع است؛ شکل نمودار و مقدار داده، تصویر کامل‌تری می‌دهند.</p></div>
+  <div class="home-reading-grid home-reading-disclosure-v248">
+   <article class="home-reading-card"><span class="home-card-tag">دو منبع مستقل</span><h3>امتیاز کاربران و تحلیل متن‌ها چه فرقی دارند؟</h3><p>امتیاز کاربران نمره‌ای است که افراد مستقیم داده‌اند؛ تحلیل متن‌ها برآورد هوش مصنوعی از نوشته‌های آن‌هاست و ممکن است با نمرهٔ مستقیم متفاوت باشد. تعداد دادهٔ این دو منبع ممکن است هم‌پوشانی داشته باشد؛ آن‌ها را با هم جمع نمی‌کنیم و امتیاز ترکیبی نمی‌سازیم.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">راهنمای نمودار</span><h3>هر شش‌ضلعی چه چیزی نشان می‌دهد؟</h3><p>هر محور یک بُعد از تجربه است و نمره‌ها از ۱ تا ۱۰ هستند؛ هرچه نقطه از مرکز دورتر باشد، ارزیابی آن بُعد مثبت‌تر است. عدد میانگین فقط از معیارهای دارای امتیاز همان منبع محاسبه می‌شود. دو شرکت با میانگین مشابه ممکن است در بُعدهای مختلف نقاط قوت و ضعف متفاوتی داشته باشند.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">پوشش داده</span><h3>اطلاعات کافی با امتیاز بالا فرق دارد</h3><p>برای هر بُعد، ۱ تا {{ sufficiency_partial_max }} دادهٔ مرتبط یعنی اطلاعات محدود و با رنگ کهربایی نمایش داده می‌شود؛ از {{ sufficiency_threshold }} داده به بالا، وضعیت کافی است. بُعد بدون داده خالی می‌ماند و نمرهٔ صفر نمی‌گیرد. این آستانهٔ عملیاتی قابل تنظیم است و تضمین اعتبار آماری یا نمایندگی همهٔ افراد نیست.</p></article>
+   <article class="home-reading-card"><span class="home-card-tag">زمینهٔ تجربه</span><h3>کار، مصاحبه و حوزهٔ شغلی را جدا ببین</h3><p>تجربهٔ کار و تجربهٔ مصاحبه دو ارزیابی مستقل‌اند. شرایط تیم‌ها و حوزه‌های شغلی یک شرکت هم می‌تواند متفاوت باشد. فیلتر حوزهٔ شغلی فقط تجربه‌هایی را محاسبه می‌کند که دسته‌بندی انسانی معتبر دارند؛ نبود داده به معنی وضعیت نامناسب آن تیم نیست.</p></article>
+  </div>
+ </section>
+ <section class="home-info home-faq" aria-labelledby="home-faq-title">
+  <div class="home-section-heading"><h2 id="home-faq-title">پرسش‌های رایج</h2></div>
+  <div class="home-faq-list">
+   <details><summary>شرط‌های فیلتر روی کدام نمودار بررسی می‌شوند؟</summary><p>حداقل امتیازها و پوشش داده برای هر منبع جدا بررسی می‌شوند. شرکت زمانی نمایش داده می‌شود که حداقل یکی از دو منبع، همهٔ شرط‌های انتخابی را داشته باشد؛ نمره‌ها یا تعداد دادهٔ دو منبع با هم ترکیب نمی‌شوند.</p></details>
+   <details><summary>شرکت‌ها با چه ترتیبی نمایش داده می‌شوند؟</summary><p>در این مرحله، ترتیب فهرست بر اساس تعداد تجربه‌های قابل فهرست یا نام شرکت است. مرتب‌سازی بر اساس تعداد متن‌های قابل ارزیابی یا میانگین امتیازهای منتشرشدهٔ تحلیل متن‌ها نیز فعال است؛ امتیاز کاربران تا راه‌اندازی رأی‌دهی مستقیم موجود نیست. در ترتیب امتیازی، بین شرکت‌های هم‌امتیاز، تعداد دادهٔ بیشتر اولویت دارد و شرکت‌های بدون امتیاز در پایان قرار می‌گیرند.</p></details>
+   <details><summary>چرا تعداد تجربه‌ها با تعداد دادهٔ هر بُعد یکسان نیست؟</summary><p>هر تجربه ممکن است فقط دربارهٔ بعضی بُعدها اطلاعات قابل ارزیابی داشته باشد. یک متن هم می‌تواند برای چند بُعد داده داشته باشد؛ اما تکرار یک موضوع در همان متن، تعداد دادهٔ آن بُعد را بیشتر نمی‌کند. بنابراین مجموع شمارش بُعدها لزوماً با تعداد کل تجربه‌ها برابر نیست.</p></details>
+  </div>
+ </section>
+ <section class="home-contribute" aria-labelledby="home-contribute-title"><div><h2 id="home-contribute-title">راهنمای ارزیابی</h2><p>معیارها، محدودیت داده و روش تحلیل جابیو را دقیق‌تر بشناس.</p></div><a class="btn primary" href="{% url 'evaluation-guide' %}">مشاهدهٔ راهنما</a></section>
+
+</main>
+<footer class="site-footer"><div class="footer-inner">
+<div class="footer-brand"><a href="{% url 'company-index' %}"><img src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="126" height="40"></a><p>شناخت بهتر، انتخاب آگاهانه‌تر</p><p class="footer-description">شناخت و مقایسه شرکت‌ها با توجه به میزان اطلاعات و محدودیت‌های آن.</p></div>
+<div class="footer-group"><h2>دربارهٔ جابیو</h2><a href="{% url 'how-it-works' %}">روش کار جابیو</a><a href="{% url 'company-directory' %}">فهرست کامل شرکت‌ها</a></div>
+<div class="footer-group"><h2>راهنما و شفافیت</h2><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'company-map' %}">منابع نقشه</a></div>
+</div><div class="footer-bottom">© جابیو{% if private_preview %} · پیش‌نمایش خصوصی طراحی{% endif %}</div></footer>
+<div id="discovery-status" role="status" aria-live="polite" hidden></div>
+<div id="radarpopup" class="radarpopup" role="tooltip" hidden></div>
+{{ discovery_payload|json_script:"home-discovery-v252" }}
+<div id="scrim" class="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="filter-title" inert>
+  <div class="dhead"><div><h2 id="filter-title">فیلتر {% if mode == 'work' %}شرایط کاری{% else %}شرایط مصاحبه{% endif %}</h2><p>حداقل امتیاز مورد انتظار در هر بُعد را تعیین کن</p></div><button class="close" id="close" type="button" aria-label="بستن فیلترها">×</button></div>
+  <form method="get" action="{{ home_action }}" class="dcontent filter-form" id="filter-form">
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}{% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
+    <div class="context-fields">
+      {% if mode == 'work' %}<label id="family-field" for="family-filter">حوزهٔ شغلی
+       <select id="family-filter" name="family"><option value="">همهٔ حوزه‌ها</option>
+         {% for family in families %}<option value="{{ family.0 }}"{% if job_family == family.0 %} selected{% endif %}>{{ family.1 }}</option>{% endfor %}
+       </select></label>
+
+      {% endif %}
+      <label for="coverage-filter">پوشش دادهٔ ابعاد
+       <select id="coverage-filter" name="coverage">
+        <option value="all"{% if coverage == 'all' %} selected{% endif %}>همهٔ وضعیت‌ها</option>
+        <option value="sufficient"{% if coverage == 'sufficient' %} selected{% endif %}>هر شش بُعد با اطلاعات کافی</option>
+        <option value="partial"{% if coverage == 'partial' %} selected{% endif %}>دارای داده، با پوشش محدود</option>
+        <option value="none"{% if coverage == 'none' %} selected{% endif %}>بدون داده در ابعاد</option>
+       </select></label>
+    </div>
+    <p class="hint hint-desktop">دایره‌ها رو بکش و حداقل امتیاز دلخواهت رو مشخص کن. هرچه دایره از مرکز دورتر باشه، حداقل امتیاز بالاتره. بازهٔ امتیاز از ۱ تا ۱۰ است. تیک کنار عنوان هر بُعد را بزن تا از امتیاز ۵ فعال شود؛ بُعد بدون شرط، نتیجه‌ها را محدود نمی‌کند. فعلاً شرط‌ها روی تحلیل متن‌ها بررسی می‌شوند.</p>
+    <p class="hint hint-mobile">دایره‌ها را بکش یا از کنترل‌های زیر نمودار استفاده کن. نمره‌ها از ۱ تا ۱۰ هستند.</p>
+    <div class="hexwrap"><svg id="hex" aria-label="فیلتر شش محوری" viewBox="-110 -28 600 440">
+      <polygon class="gridhex" points="180,50 292.6,115 292.6,245 180,310 67.4,245 67.4,115"/>
+      <polygon class="gridhex" points="180,82.5 264.1,131.25 264.1,228.75 180,277.5 95.9,228.75 95.9,131.25"/>
+      <polygon class="gridhex" points="180,115 235.7,147.5 235.7,212.5 180,245 124.3,212.5 124.3,147.5"/>
+      <polygon class="gridhex" points="180,147.5 207.3,163.25 207.3,196.75 180,212.5 152.7,196.75 152.7,163.25"/>
+      <g class="axis"><path d="M180 50V310M292.6 115L67.4 245M292.6 245L67.4 115"/></g><g id="active"></g><g id="handles"></g><g id="labels"></g>
+    </svg></div>
+    <div class="mobile-axis-controls" id="mobile-axis-controls">
+    {% for axis in filter_axes %}
+    <div class="mobile-axis-control"><label><input type="checkbox" class="axis-enabled" data-enable="{{ forloop.counter0 }}" {% if axis.minimum != None %}checked{% endif %}>{{ axis.label }}</label>
+      <select aria-label="{{ axis.label }}" name="{{ axis.name }}" data-axis-index="{{ forloop.counter0 }}" data-axis-label="{{ axis.label }}"><option value="">بدون شرط</option>{% for i in filter_scores %}<option value="{{ i }}"{% if i == axis.minimum %} selected{% endif %}>حداقل {{ i }}</option>{% endfor %}</select>
+    </div>
+    {% endfor %}</div>
+    <div class="key"><span><i></i> حداقل انتخاب‌شده</span><span><i class="empty"></i> در نظر گرفته نمی‌شود</span></div>
+    <div class="dfoot"><button class="reset" type="button" id="reset">حذف فیلترها</button><button class="apply" id="apply" type="submit">اعمال فیلترها</button></div>
+  </form>
+</aside>
+</body></html>

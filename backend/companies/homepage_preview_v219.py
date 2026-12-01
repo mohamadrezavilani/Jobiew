@@ -78,7 +78,7 @@ def authorize_home_preview(request):
 
 
 
-def directory_queryset(*, q='', mode='work', verified=False, has_records=False):
+def directory_queryset(*, q='', mode='work', verified=False, has_records=False, map_only=False):
     """Canonical source-safe company queryset for legacy home and v2.1 filters.
 
     Source counters are never trusted; all archive counts are computed from
@@ -96,6 +96,11 @@ def directory_queryset(*, q='', mode='work', verified=False, has_records=False):
         & ~Q(experiences__independence_status='duplicate')
     )
     queryset = Company.objects.all()
+    if map_only:
+        # Same exact source-backed eligibility as the public pin endpoint,
+        # before scoring, filtering, counting, sorting and pagination.
+        from .map_visibility_v232 import verified_company_locations
+        queryset = queryset.filter(pk__in=verified_company_locations().order_by().values('company_id'))
     if q:
         queryset = search_companies(queryset, q)
     if verified:
@@ -106,7 +111,7 @@ def directory_queryset(*, q='', mode='work', verified=False, has_records=False):
     return queryset
 
 
-def homepage_context(request, *, paginate=True):
+def homepage_context(request, *, paginate=True, map_only=False):
     """Public-listable metadata only; optionally defer the initial page query.
 
     Advanced filters compute a separate, full-result page after checking
@@ -120,7 +125,7 @@ def homepage_context(request, *, paginate=True):
     sort = sort if sort in ('most', 'name') else 'most'
     verified = request.GET.get('verified') == '1'
     has_records = request.GET.get('has_records') == '1'
-    queryset = directory_queryset(q=q, mode=mode, verified=verified, has_records=has_records)
+    queryset = directory_queryset(q=q, mode=mode, verified=verified, has_records=has_records, map_only=map_only)
     if sort == 'most':
         queryset = queryset.order_by('-experience_count', 'display_name', 'pk')
     else:
