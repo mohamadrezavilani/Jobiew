@@ -79,7 +79,7 @@ class CompanyProfileV210Tests(TestCase):
             self.assertNotContains(response, marker)
         # The two reference-style panels must stay independent and never
         # draw polygons, trend charts or numeric zero when no score is released.
-        self.assertEqual(response.content.decode().count('class="profile-panel reference-scope"'), 2)
+        self.assertEqual(response.content.decode().count('class="profile-panel reference-scope experience-section '), 2)
         self.assertEqual(response.content.decode().count('class="profile-axes"'), 2)
         self.assertEqual(response.content.decode().count('class="reference-trend-empty"'), 2)
         self.assertNotContains(response, 'class="reference-radar-svg"')

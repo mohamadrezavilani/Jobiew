@@ -8,7 +8,7 @@
   let history;
   try { history = JSON.parse(source.textContent); } catch (_) { return; }
   const ns = 'http://www.w3.org/2000/svg';
-  const colors = ['#087b83','#07577d','#894ba1','#b45a23','#397a40','#b6416d'];
+  const colors = ['#07577d','#e49a32','#8092ad','#3c88cf','#21a6a0','#a76e48'];
   const number = n => n.toLocaleString('fa-IR', {maximumFractionDigits: 2});
   const date = t => new Date(t).toLocaleString('fa-IR');
   function el(parent, tag, attrs, content) {
@@ -36,7 +36,7 @@
     if (!rows.length) continue;
     const first = rows[0].time, last = rows[rows.length-1].time;
     const x = t => first === last ? 330 : 46 + 568 * (t-first)/(last-first);
-    const y = s => 151 - 122*(s-1)/9;
+    const y = s => 310 - 280*(s-1)/9;
     const checked = [];
     for (let i=0; i<6; i++) {
       const label = document.createElement('label');
@@ -53,10 +53,11 @@
     function render() {
       svg.replaceChildren();
       detail.textContent = 'برای دیدن جزئیات، نقطه‌ای را انتخاب کنید.';
-      for (const value of [1,5,10]) {
+      for (const value of [1,2,4,6,8,10]) {
         el(svg,'line',{x1:46,y1:y(value),x2:614,y2:y(value),stroke:'#dae5eb','stroke-width':1});
         el(svg,'text',{x:28,y:y(value)+4,'text-anchor':'middle',fill:'#586d82','font-size':12},number(value));
       }
+      for(let j=0;j<=20;j++){const pos=46+j*568/20;el(svg,'line',{x1:pos,x2:pos,y1:30,y2:310,stroke:'#edf2f5','stroke-width':.8});}
       let count = 0;
       for (let i=0; i<6; i++) {
         if (!checked[i].checked) continue;
@@ -89,8 +90,8 @@
           p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}});
         }
       }
-      if (first===last) el(svg,'text',{x:330,y:178,'text-anchor':'middle',fill:'#586d82','font-size':11},new Date(first).toLocaleDateString('fa-IR'));
-      else for (const [t,pos,anchor] of [[first,46,'start'],[last,614,'end']]) el(svg,'text',{x:pos,y:178,'text-anchor':anchor,fill:'#586d82','font-size':11},new Date(t).toLocaleDateString('fa-IR'));
+      if (first===last) el(svg,'text',{x:330,y:337,'text-anchor':'middle',fill:'#586d82','font-size':11},new Date(first).toLocaleDateString('fa-IR'));
+      else for (const [t,pos,anchor] of [[first,46,'start'],[last,614,'end']]) el(svg,'text',{x:pos,y:337,'text-anchor':anchor,fill:'#586d82','font-size':11},new Date(t).toLocaleDateString('fa-IR'));
       if (!count) detail.textContent='برای معیارهای انتخاب‌شده نقطهٔ دارای داده وجود ندارد.';
     }
     render();
