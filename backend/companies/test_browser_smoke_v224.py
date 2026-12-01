@@ -374,6 +374,11 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     self.assertTrue(page.url.endswith(profile))
                     self.assertEqual(page.locator('.profile-axes li').count(), 12)
                     self.assertEqual(page.locator('#staff-history-json-v222').count(), 0)
+                    self.assertEqual(page.locator('.profile-overview-card').count(), 2)
+                    self.assertEqual(page.locator('.reference-trend-card').count(), 0)
+                    self.assertTrue(page.locator('.profile-compare-action').is_visible())
+                    self.assertIn('تجربهٔ مؤثر در امتیاز',page.locator('.profile-overview-v247').inner_text())
+                    self.assertEqual(page.locator('.guide-notes-v247 details').count(), 3)
                     self.assertEqual(page.locator('a[href^="/internal/"]').count(), 0)
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 3)
                     page.screenshot(path=str(Path(os.environ.get(

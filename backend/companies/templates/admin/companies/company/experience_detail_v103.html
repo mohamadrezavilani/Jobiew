@@ -20,7 +20,7 @@
       <dt>انتشار عمومی</dt><dd>{% if experience.published_publicly %}فعال{% else %}غیرفعال{% endif %}</dd>
       <dt>شناسه</dt><dd>{{ experience.pk }}</dd>
       <dt>منبع</dt><dd>{% if experience.safe_source_url %}<a href="{{ experience.safe_source_url }}" target="_blank" rel="noopener noreferrer">مشاهده تجربه در سایت مبدأ</a>{% else %}بدون لینک معتبر{% endif %}</dd>
-    </dl></aside>
+    </dl>{% if experience.source_kind == 'work' and perms.experiences.add_experiencejobfamilyevent %}<div class="jw-card"><h3>حوزهٔ شغلی</h3><p>{{ family_state }}</p><p>عنوان ثبت‌شده: {{ experience.job_title|default:"نامشخص" }}</p><a class="jw-btn" href="{% url 'admin:experiences_experiencejobfamilyevent_add' %}?experience={{ experience.pk }}">ثبت یا اصلاح دسته‌بندی شغلی</a></div>{% endif %}</aside>
   </div>
   <section class="wi-x-panel wi-x-ai" id="six-axes">
     <h2>ارزیابی ۶معیاری GPT-6 — {% if experience.source_kind == 'work' %}شرایط کاری{% else %}مصاحبهٔ استخدام{% endif %}</h2>

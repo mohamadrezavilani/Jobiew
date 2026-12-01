@@ -19,7 +19,7 @@
  <a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">کشف شرکت‌ها</a>
  <a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a>
  <a href="{% url 'how-it-works' %}">جابیو چطور کار می‌کند؟</a>
-</nav><div class="actions"><a class="btn" href="{% url 'company-detail' company.pk %}?tab=ai">{% if private_preview %}پروفایل فعلی شرکت{% else %}نمای قبلی ارزیابی{% endif %}</a>{% if not private_preview %}<a class="btn" href="{% url 'company-detail' company.pk %}?tab=work">فهرست تجربه‌های کاری</a><a class="btn" href="{% url 'company-detail' company.pk %}?tab=interview">فهرست تجربه‌های مصاحبه</a>{% endif %}<a class="btn" href="{% url 'company-compare' %}?c={{ company.pk|urlencode }}{% if selected_family %}&amp;family={{ selected_family|urlencode }}{% endif %}">مقایسهٔ این شرکت</a>{% if vote_preview_enabled %}<a class="btn" href="{% url 'vote-v216-preview' company.pk %}?kind=work">پیش‌نمایش فرم امتیازدهی</a>{% endif %}</div></header>
+</nav><div class="actions">{% if private_preview %}<a class="btn" href="{% url 'company-detail' company.pk %}?tab=ai">پروفایل فعلی شرکت</a>{% endif %}<a class="btn primary profile-compare-action" href="{% url 'company-compare' %}?c={{ company.pk|urlencode }}{% if selected_family %}&amp;family={{ selected_family|urlencode }}{% endif %}">مقایسهٔ این شرکت</a>{% if vote_preview_enabled %}<a class="btn" href="{% url 'vote-v216-preview' company.pk %}?kind=work">پیش‌نمایش فرم امتیازدهی</a>{% endif %}</div></header>
 {% if private_preview %}<p class="prototype-alert" role="status">پیش‌نمایش خصوصی طراحی؛ اطلاعات شرکت و نمره‌ها فقط از دیتابیس و تصمیم‌های انتشار فعلی می‌آیند. نمونه‌های ساختگی وارد این صفحه نمی‌شوند.</p>{% endif %}
 <main id="main-content">
 <nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">شرکت‌ها</a> / <span>{{ company.display_name }}</span></nav>
@@ -32,49 +32,45 @@
     <h1 id="company-name">{{ company.display_name }}</h1>
     {% if verified_location %}<button type="button" class="company-location-button" id="company-location-button" aria-controls="company-location-dialog" aria-haspopup="dialog">موقعیت تأییدشده روی نقشه</button>{% endif %}
    </div>
-   <p class="company-short-description">شناخت شرایط کاری و مصاحبه بر پایهٔ تحلیل تجربه‌های منتشرشده، با نمایش جداگانهٔ منابع و محدودیت داده.</p>
+   <p class="company-short-description">ارزیابی مستقل شرایط کاری و مصاحبه بر اساس تحلیل تجربه‌ها.</p>
    {% if company.identity_status == 'verified' %}<p>هویت شرکت بررسی شده است</p>{% else %}<p>انتساب شرکت در انتظار تأیید مستقل است</p>{% endif %}
   </div>
  </div>
  </div></header>
- <div class="hero-stats">
-  <span>{{ work.count }} تجربهٔ کاری قابل فهرست {% if selected_family %}در حوزهٔ انتخابی{% else %}در کل شرکت{% endif %}</span>
-  <span>{{ interview.count }} تجربهٔ مصاحبه قابل فهرست</span>
-  {% if verified_location %}<span>مکان دفتر دارای تأیید</span>{% else %}<span>مکان دفتر هنوز قابل نمایش نیست</span>{% endif %}
+ <div class="profile-overview-v247" aria-label="خلاصهٔ ارزیابی فعلی">
+ {% for scope in scopes %}<a href="#scope-{{ scope.kind }}" class="profile-overview-card"><div><strong>{{ scope.label }}</strong><small>{% if scope.kind == 'work' and selected_family %}حوزهٔ انتخابی{% else %}کل شرکت{% endif %}</small></div><div class="overview-value">{% if scope.ai.available %}{{ scope.average }}<small> / ۱۰</small>{% else %}—{% endif %}</div><span class="overview-count">{{ scope.used_count }} تجربهٔ مؤثر در امتیاز</span><small>{{ scope.count }} تجربهٔ {% if scope.kind == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست</small></a>{% endfor %}
  </div>
  <section class="profile-job-family" aria-label="فیلتر حوزهٔ شغلی">
    <form method="get" action="{{ profile_action }}">
     <label for="profile-job-family">حوزهٔ شغلی تجربهٔ کاری
       <select id="profile-job-family" name="family">
        <option value="">همهٔ شرایط کاری</option>
-       {% for option in family_options %}<option value="{{ option.0 }}"{% if selected_family == option.0 %} selected{% endif %}>{{ option.1 }}</option>{% endfor %}
+       {% for option in family_options %}<option value="{{ option.0 }}"{% if selected_family == option.0 %} selected{% endif %}>{{ option.1 }}{% if not private_preview %} — {{ option.2 }} قابل فهرست{% endif %}</option>{% endfor %}
       </select>
     </label>
     <button type="submit">نمایش ارزیابی این حوزه</button>
    </form>
    {% if selected_family %}
-    <p>اکنون شمارش و شش معیار <strong>تجربهٔ کاری</strong> فقط با انتساب انسانی معتبر به این حوزه محاسبه می‌شود. مصاحبه همچنان برای کل شرکت است؛ منبع AI و کاربران با هم ترکیب نمی‌شوند.</p>
+    <p>فقط تجربهٔ کاری در حوزهٔ انتخابی محاسبه می‌شود؛ مصاحبه برای کل شرکت است.{% if not work.count %} هنوز تجربهٔ قابل فهرستی با دسته‌بندی معتبر در این حوزه وجود ندارد.{% elif not work.ai.available %} این حوزه هنوز امتیاز منتشرشده ندارد.{% endif %}</p>
+   {% elif not has_reviewed_families %}
+    <p>دسته‌بندی شغلی تجربه‌های قابل فهرست هنوز تکمیل نشده است؛ فعلاً ارزیابی کل شرکت را ببینید.</p>
    {% else %}
-    <p>برای شناسایی دقیق‌تر تجربهٔ تیم‌ها می‌توان حوزهٔ شغلی را انتخاب کرد. عنوان‌های شغلی نامشخص به هیچ گروهی حدسی نسبت داده نمی‌شوند.</p>
+    <p>فقط دسته‌بندی‌های انسانیِ معتبر لحاظ می‌شوند؛ شمار کنار هر حوزه تعداد تجربهٔ قابل فهرست است، نه تعداد امتیاز.</p>
    {% endif %}
   </section>
- <div class="source-buttons" aria-label="منبع داده">
-  <span class="selected">تحلیل متن‌ها (در صورت انتشار)</span>
-  <span class="unavailable" aria-disabled="true">امتیاز کاربران: در دست توسعه</span>
-  <span class="unavailable" aria-disabled="true">مقایسهٔ دو منبع: پس از فعال‌سازی امتیاز کاربران</span>
- </div>
+ <p class="profile-source-v247"><strong>منبع ارزیابی فعلی: تحلیل متن‌ها با هوش مصنوعی.</strong> امتیاز مستقیم کاربران پس از احراز هویت واقعی ارائه می‌شود و با تحلیل متن‌ها ترکیب نخواهد شد.</p>
 </section>
 <section class="hero-analysis reference-profile-v227" id="evaluation" aria-label="ارزیابی مستقل شرایط کار و مصاحبه">
  {% for scope in scopes %}
  <section class="profile-panel reference-scope" aria-labelledby="scope-{{ scope.kind }}">
   <header class="reference-scope-header">
    <h2 id="scope-{{ scope.kind }}">{{ scope.label }}</h2>
-   <p>{{ scope.count }} متن {% if scope.kind == 'work' %}تجربهٔ کاری{% else %}تجربهٔ مصاحبه{% endif %} قابل فهرست{% if selected_family and scope.kind == 'work' %} در حوزهٔ شغلی انتخابی{% endif %}؛ فقط امتیازهای دارای مجوز انتشار</p>
-   <p class="reference-source-note">تحلیل متن‌ها فعال است فقط وقتی شواهد مجاز وجود داشته باشد؛ امتیاز مستقیم کاربران پس از احراز هویت واقعی ارائه می‌شود.</p>
+   <div class="scope-counts-v247"><span><strong>{{ scope.used_count }}</strong> تجربهٔ مؤثر در امتیاز</span><span>{{ scope.count }} تجربهٔ قابل فهرست{% if selected_family and scope.kind == 'work' %} در این حوزه{% endif %}</span>{% if not private_preview %}<a href="{% url 'company-detail' company.pk %}?tab={{ scope.kind }}">فهرست تجربه‌های کل شرکت ↗</a>{% endif %}</div>
   </header>
-  <div class="reference-scope-panels">
+  {% if scope.partial_axes or scope.missing_axes %}<p class="scope-coverage-note" role="note">{% if scope.partial_axes %}{{ scope.partial_axes }} معیار اطلاعات ناقص دارد (کمتر از {{ sufficiency_threshold }} تجربهٔ مرتبط). این نمره‌ها لزوماً نمایندهٔ تجربهٔ عمومی افراد نیستند.{% endif %}{% if scope.missing_axes %} {{ scope.missing_axes }} معیار بدون داده است؛ نبود داده امتیاز صفر نیست.{% endif %}</p>{% endif %}
+  <div class="reference-scope-panels{% if not private_preview and not scope.history.points %} current-only-v247{% endif %}">
    <div class="reference-score-card">
-    <h3>امتیاز {{ scope.label }} <span class="reference-source-label">تحلیل متن‌ها</span></h3>
+    <h3>شش معیار {{ scope.label }} <span class="reference-source-label">تحلیل متن‌ها</span></h3>
     {% if scope.ai.available %}
     <div class="reference-radar" aria-label="امتیازهای شش‌محوری؛ برای جزئیات و وضعیت کفایت به جدول کنار نمودار مراجعه کنید">
      <svg class="reference-radar-svg" viewBox="0 0 160 160" role="img" aria-label="نمودار شش‌محوری امتیازهای منتشرشدهٔ {{ scope.label }}؛ نبود داده با امتیاز صفر اشتباه نمی‌شود">
@@ -93,7 +89,7 @@
      </svg>
      <div class="reference-radar-summary"><span>میانگین محورهای دارای داده</span>
        <strong>{{ scope.average }}<small> / ۱۰</small></strong>
-       <span>{% if scope.ai.full_coverage %}هر شش محور دارای داده‌اند{% else %}برخی محورها فاقد داده‌اند{% endif %}</span>
+       <span>{{ scope.ai.scored_axes }} از ۶ معیار دارای داده</span>
      </div>
     </div>
     {% else %}
@@ -104,12 +100,11 @@
      <li class="axis-{{ axis.sufficiency }}"><details class="profile-axis-detail"><summary><span><strong>{{ axis.label }}</strong><small>{% if axis.sufficiency == 'sufficient' %}اطلاعات کافی{% elif axis.sufficiency == 'partial' %}اطلاعات ناقص{% else %}بدون داده{% endif %} · {{ axis.count }} متن مرتبط</small></span>
       <span class="axis-score">{% if axis.score != None %}{{ axis.score }} / ۱۰{% else %}—{% endif %}</span></summary>
       <p>{{ axis.description }}</p>
-      {% if axis.sufficiency == 'partial' %}<p class="profile-axis-limited">این امتیاز بر اساس تعداد محدودی تجربه محاسبه شده و ممکن است نمایندهٔ تجربهٔ عمومی کارکنان یا داوطلبان شرکت نباشد.</p>{% elif axis.sufficiency == 'insufficient' %}<p>اطلاعاتی برای ارزیابی این بُعد وجود ندارد.</p>{% endif %}
-      <p>منبع: تحلیل متن‌ها؛ توزیع نمره‌های مستقیم کاربران هنوز فعال نیست.</p></details></li>
+      {% if axis.sufficiency == 'insufficient' %}<p>اطلاعاتی برای ارزیابی این بُعد وجود ندارد.</p>{% endif %}</details></li>
      {% endfor %}
     </ul>
    </div>
-   <div class="reference-trend-card observed-history">
+   {% if private_preview or scope.history.points %}<div class="reference-trend-card observed-history">
     <h3>روند امتیازهای {{ scope.label }}</h3>
     {% if legacy_history %}<p>نمای تشخیصی قدیمی ویژهٔ مدیر؛ سهم تک‌تک تجربه‌ها در این نقاط قابل اثبات نیست. این داده برای نمایش عمومی معتبر نیست.</p>{% endif %}
     {% if scope.history.points %}
@@ -126,27 +121,19 @@
     {% else %}
      <p class="reference-trend-empty">{% if show_history %}هنوز مشاهدهٔ تاریخی قابل‌اتکایی برای نمایش در این بخش وجود ندارد. تاریخ آرشیو یا بارگذاری checkpoint را به‌جای زمان واقعی مشاهده قرار نمی‌دهیم.{% else %}نمایش عمومی تاریخچه هنوز فعال نشده است.{% endif %}</p>
     {% endif %}
-   </div>
+   </div>{% endif %}
   </div>
-  <footer class="reference-scope-footer">
-   <p>امتیازهای کاربران و تحلیل متن‌ها دو منبع مستقل هستند و با هم ترکیب نمی‌شوند. کافی بودن داده، تضمین نمایندگی تمام کارکنان شرکت نیست.</p>
-  </footer>
  </section>
  {% endfor %}
  {% if legacy_history %}{{ observed_history|json_script:"staff-history-json-v222" }}{% elif show_history %}{{ observed_history|json_script:"proof-history-json-v241" }}{% endif %}
 </section>
-<section class="data-guide" aria-labelledby="data-guide-heading">
- <div class="data-guide-heading"><h2 id="data-guide-heading">این اطلاعات را چطور بخوانیم؟</h2><p>راهنمای امتیازها، پراکندگی تجربه‌ها و خواندن روند تغییرات.</p></div>
- <div class="data-guide-grid">
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 4h14v12H9l-4 4V4Z"/><path d="M8 8h8M8 12h5"/></svg><h3>اطلاعات از کجا می‌آیند؟</h3></div><p>این صفحه بر پایهٔ تجربه‌های ثبت‌شدهٔ افراد دربارهٔ کار یا مصاحبه شکل می‌گیرد. امتیازهای مستقیم و متن تجربه‌ها دو منبع جدا هستند. برای تحلیل متن، فقط اطلاعات قابل ارزیابیِ مربوط به هر بُعد شمارش می‌شود؛ تکرار یک موضوع در یک متن، تعداد تجربهٔ آن بُعد را بیشتر نمی‌کند.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 4v16M17 4v16M4 7l3-3 3 3M14 17l3 3 3-3"/></svg><h3>امتیاز کاربران یا تحلیل متن‌ها؟</h3></div><p>«امتیاز کاربران» نمره‌ای است که افراد مستقیماً داده‌اند؛ «تحلیل متن‌ها» برآورد هوش مصنوعی از نوشته‌های آن‌هاست و ممکن است با امتیاز مستقیم تفاوت داشته باشد. پس از راه‌اندازی منبع کاربران، حالت مقایسه هر دو را جدا نشان خواهد داد؛ چون ممکن است از تجربه‌های مشترک آمده باشند، این اعداد با هم جمع نمی‌شوند و امتیاز ترکیبی نمی‌سازیم.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="m8 12 3 3 5-6"/></svg><h3>«اطلاعات کافی» یعنی چه؟</h3></div><p>برای هر بُعد، ۱ تا {{ sufficiency_partial_max }} تجربهٔ مرتبط با رنگ کهرباییِ «اطلاعات ناقص» نمایش داده می‌شود. از {{ sufficiency_threshold }} تجربه به بالا، وضعیت «اطلاعات کافی» است. بُعد بدون تجربه خالی می‌ماند، نه اینکه امتیاز صفر بگیرد. این حد یک قاعدهٔ اولیهٔ محصول است و تضمین نمی‌کند تجربه‌ها نمایندهٔ همهٔ افراد باشند.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M12 3v18M4 7.5l16 9M4 16.5l16-9"/></svg><h3>نمره و تعداد تجربه را با هم ببین</h3></div><p>نمره‌ها از ۱ تا ۱۰ هستند؛ نمرهٔ بالاتر به معنی ارزیابی مثبت‌تر است، در نمودار شش‌محوری، رنگ وضعیت کفایت اطلاعات را نشان می‌دهد؛ در نمودار روند، هر رنگ معرف یک پارامتر است و حلقهٔ کهربایی دور نقطه‌ها، وضعیت اطلاعات ناقص در زمان ثبت را مشخص می‌کند. تعداد تجربهٔ هر بُعد و هر منبع را جدا بررسی کن. کار و مصاحبه مستقل‌اند و شرایط حوزه‌های شغلی یا تیم‌های یک شرکت هم می‌تواند متفاوت باشد.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 20h16M6 16V9h3v7M11 16V4h3v12M16 16v-5h3v5"/></svg><h3>توزیع نمره‌ها چه می‌گوید؟</h3></div><p>میانگین یکسان می‌تواند پشت دو مجموعهٔ متفاوت از نمره‌ها باشد. پس از راه‌اندازی رأی مستقیم، توزیع نمره‌های کاربران در سه بازهٔ ۱ تا ۴، ۵ تا ۷ و ۸ تا ۱۰ نمایش داده خواهد شد. فعلاً این توزیع در دسترس نیست. عدد هر بازه، تعداد تجربه‌هاست؛ این توزیع مربوط به امتیاز کاربران است، نه برآورد AI.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4v16h16M5 15l5-6 4 3 6-8"/><circle cx="10" cy="9" r="2"/><circle cx="14" cy="12" r="2"/></svg><h3>هر نقطهٔ زمانی، پس از ثبت تاریخچه، چه خواهد بود؟</h3></div><p>هر نقطه، نمرهٔ به‌روزشده در زمان ثبت یک تغییر را نشان می‌دهد؛ مثلاً پس از ثبت امتیاز جدید یا کشف و تحلیل یک تجربه. تاریخ روی محور، زمان به‌روزرسانی اطلاعات است و لزوماً تاریخ وقوع تجربه نیست. فاصلهٔ نقاط متناسب با فاصلهٔ زمانی آن‌هاست؛ خط بین نقاط فقط تغییرات ثبت‌شده را به هم وصل می‌کند.</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#fff"/></svg><h3>چطور روندها را دنبال کنم؟</h3></div><p>{% if show_history %}با تیک‌های زیر نمودار، در صورت وجود مشاهدات، پارامترهای موردنظرت را روشن یا خاموش کن؛ رنگ هر خط با راهنمای همان پارامتر یکسان است. برای دیدن تاریخ ثبت مشاهده، نمره و تعداد تجربه روی یک نقطه کلیک کن. علت تغییر در snapshot فعلی ثبت نشده و نمایش داده نمی‌شود. در حال حاضر فقط منبع تحلیل متن‌ها فعال است. پس از فعال‌شدن منبع کاربران، مقایسهٔ دو منبع نیز ارائه خواهد شد.{% else %}نمایش عمومی روند امتیازها پس از تکمیل بررسی اعتبار تاریخی و مجوز انتشار هر مشاهده ارائه خواهد شد. فعلاً فقط ارزیابی فعلیِ مجاز نمایش داده می‌شود.{% endif %}</p></article>
-  <article class="data-guide-card"><div class="data-guide-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v6"/><circle cx="12" cy="7" r=".8" fill="currentColor"/></svg><h3>تغییر نمره، تغییر قطعی شرکت نیست</h3></div><p>بالا یا پایین رفتن نمره ممکن است با ثبت تجربه‌های تازه، تغییر ترکیب حوزه‌های شغلی یا به‌روزرسانی تحلیل متن‌ها اتفاق بیفتد. برای مقایسه، حوزه، پارامتر و منبع یکسان را دنبال کن و تعداد تجربه‌های هر نقطه را هم ببین. روندها نشانه‌ای برای بررسی‌اند؛ به‌تنهایی علت تغییر یا بهتر و بدتر شدن قطعی شرایط شرکت را ثابت نمی‌کنند.</p></article>
- </div>
+<section class="data-guide compact-guide-v247" aria-labelledby="data-guide-heading">
+ <div class="data-guide-heading"><h2 id="data-guide-heading">این اطلاعات را چطور بخوانیم؟</h2><p>امتیازها برآورد تحلیل متن‌اند، نه نظرسنجی از همهٔ کارکنان.</p></div>
+ <div class="guide-notes-v247">
+ <details><summary>تعداد تجربه و کفایت داده</summary><p>هر تجربه در هر معیار حداکثر یک‌بار شمرده می‌شود. تعداد تجربهٔ مؤثر، تعداد یکتای متن‌هایی است که دست‌کم یک نمرهٔ منتشرشده دارند؛ تعداد معیارها را با هم جمع نکنید. تعداد قابل فهرست الزاماً به معنی شرکت در محاسبه نیست. برای هر معیار ۱ تا {{ sufficiency_partial_max }} تجربهٔ مرتبط «اطلاعات ناقص» و از {{ sufficiency_threshold }} تجربه به بالا «اطلاعات کافی» است. کفایت تضمین نمایندگی آماری نیست.</p></details>
+ <details><summary>نمره و منبع تحلیل</summary><p>نمره‌ها از ۱ تا ۱۰ هستند؛ نمرهٔ بالاتر ارزیابی مثبت‌تر است. میانگین، میانگین سادهٔ معیارهای دارای امتیاز است، نه میانگین همهٔ افراد. تجربهٔ کاری و مصاحبه جدا محاسبه می‌شوند. رأی مستقیم کاربران و تحلیل متن‌ها دو منبع مستقل‌اند.</p></details>
+ <details><summary>روند تغییرات</summary><p>{% if has_history_points %}نقاط نمودار فقط مشاهدات ثبت‌شده و معتبرند؛ تاریخ نقطه زمان ثبت مشاهده است نه تاریخ تجربه. تغییر نمره به‌تنهایی تغییر قطعی شرایط شرکت را ثابت نمی‌کند.{% else %}هنوز روند قابل نمایش در این صفحه وجود ندارد؛ تاریخچه از روی امتیاز فعلی یا تاریخ بارگذاری ساخته نمی‌شود.{% endif %}</p></details>
+ </div><p class="guide-links-v247"><a href="{% url 'evaluation-guide' %}">راهنمای کامل ارزیابی</a> · <a href="{% url 'how-it-works' %}">روش کار جابیو</a></p>
 </section>
 </main>
 <footer class="profile-footer"><div><a href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}">کشف شرکت‌ها</a><a href="{% url 'evaluation-guide' %}">راهنمای ارزیابی</a><a href="{% url 'how-it-works' %}">روش کار جابیو</a></div><p>{% if private_preview %}پیش‌نمایش خصوصی نسخهٔ جدید · {% endif %}اعداد فقط از خروجی‌های دارای اجازهٔ انتشار می‌آیند.</p></footer>

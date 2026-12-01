@@ -14,7 +14,8 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 
 from companies.models import Company
-from experiences.models import PublicExperience
+from experiences.models import PublicExperience, ExperienceJobFamilyEvent
+from experiences.job_families_v211 import FAMILY_CHOICES, JOB_FAMILY_VERSION, job_title_digest
 from criteria_v2.checkpoint_access_v218 import authorize_checkpoint
 from criteria_v2.checkpoint_contract_v218 import ENGINE
 from criteria_v2.checkpoint_private_v218 import _private_run_valid
@@ -102,6 +103,25 @@ def _context(admin_view, request, company, title):
     }
 
 
+
+def _current_family_reviews(company):
+    """Newest current human decisions only; unknown is a completed decision."""
+    latest = {}
+    seen = set()
+    rows = (ExperienceJobFamilyEvent.objects.filter(experience__company=company,
+                experience__source_kind='work').select_related('experience')
+            .order_by('experience_id','-created_at','-pk'))
+    for row in rows.iterator(chunk_size=300):
+        exp = row.experience
+        if exp.pk in seen:
+            continue
+        seen.add(exp.pk)
+        if (row.version == JOB_FAMILY_VERSION and row.family in dict(FAMILY_CHOICES)
+                and row.source_content_sha256 == exp.content_sha256
+                and row.job_title_sha256 == job_title_digest(exp.job_title)):
+            latest[exp.pk] = dict(FAMILY_CHOICES)[row.family]
+    return latest
+
 def company_experiences(admin_view, request, object_id):
     """Fast paginated browser; source counts are NOT presented as DB counts."""
     if request.method != 'GET':
@@ -128,6 +148,13 @@ def company_experiences(admin_view, request, object_id):
         interview=Count('pk', filter=Q(source_kind='interview')),
     )
     qs = base
+    can_review_family = request.user.has_perm('experiences.add_experiencejobfamilyevent')
+    family_review = request.GET.get('family_review', 'all')
+    if not can_review_family or family_review not in ('all','pending'):
+        family_review = 'all'
+    current_families = _current_family_reviews(company) if can_review_family else {}
+    if family_review == 'pending':
+        qs = qs.filter(source_kind='work').exclude(pk__in=current_families)
     if kind != 'all':
         qs = qs.filter(source_kind=kind)
     if copyright_status != 'all':
@@ -151,15 +178,16 @@ def company_experiences(admin_view, request, object_id):
                       analysis_id__in=[run.pk for run in latest.values()])}
     for exp in page.object_list:
         exp.safe_source_url = _safe_source_url(exp.source_url)
+        exp.family_state = current_families.get(exp.pk, 'نیازمند دسته‌بندی انسانی')
         exp.six_run = latest.get(exp.pk)
         exp.six_state = _six_state(exp.six_run) if can_six else 'فقط برای بازبین مجاز'
         exp.claude_run = claude.get(exp.six_run.pk) if exp.six_run else None
     params = {'q': q, 'kind': kind, 'copyright': copyright_status,
-              'attribution': attribution, 'independence': independence}
+              'attribution': attribution, 'independence': independence, 'family_review': family_review}
     query = urlencode({k: v for k, v in params.items() if v and v != 'all'})
     ctx = _context(admin_view, request, company, 'تجربه‌ها و مصاحبه‌های ' + company.display_name)
     ctx.update({
-        'page_obj': page, 'totals': totals, 'q': q,
+        'page_obj': page, 'totals': totals, 'q': q, 'family_review': family_review,
         'kind': kind, 'copyright_status': copyright_status,
         'attribution': attribution, 'independence': independence,
         'kind_filters': KIND_FILTERS, 'copyright_filters': COPYRIGHT_FILTERS,
@@ -201,6 +229,8 @@ def company_experience_detail(admin_view, request, object_id, experience_id):
     ctx = _context(admin_view, request, company, 'متن تجربه: ' + exp.title[:100])
     ctx.update({
         'experience': exp,
+        'family_state': (_current_family_reviews(company).get(exp.pk, 'نیازمند دسته‌بندی انسانی')
+                         if exp.source_kind == 'work' and request.user.has_perm('experiences.add_experiencejobfamilyevent') else ''),
         'can_view_six': can_six,
         'six_run': latest, 'claude_run': claude_run,
         'historical_claude': historical_claude,
