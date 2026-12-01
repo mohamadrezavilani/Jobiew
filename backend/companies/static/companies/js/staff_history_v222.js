@@ -3,6 +3,7 @@
  */
 (() => {
   'use strict';
+  function initialize(interviewChecks=[]) {
   const source = document.getElementById('proof-history-json-v241') || document.getElementById('staff-history-json-v222');
   if (!source) return;
   let history;
@@ -41,7 +42,7 @@
     for (let i=0; i<6; i++) {
       const label = document.createElement('label');
       const box = document.createElement('input');
-      box.type = 'checkbox'; box.checked = true;
+      box.type = 'checkbox'; box.checked = kind==='interview'&&typeof interviewChecks[i]==='boolean'?interviewChecks[i]:true;
       box.dataset.historyAxis = String(i);
       const swatch = document.createElement('span');
       swatch.className = 'history-axis-swatch';
@@ -49,6 +50,10 @@
       label.append(box, swatch, document.createTextNode(scope.axis_labels[i]));
       controls.appendChild(label); checked.push(box);
       box.addEventListener('change', render);
+      const highlight=()=>{svg.querySelectorAll('[data-history-axis]').forEach(node=>node.style.opacity=node.getAttribute('data-history-axis')===String(i)?'1':'.22');};
+      const restore=()=>svg.querySelectorAll('[data-history-axis]').forEach(node=>node.style.opacity='');
+      label.addEventListener('mouseenter',highlight);label.addEventListener('mouseleave',restore);
+      label.addEventListener('focusin',highlight);label.addEventListener('focusout',restore);
     }
     function render() {
       svg.replaceChildren();
@@ -86,6 +91,7 @@
           el(p,'title',{},message);
           const show = () => {detail.textContent=message;};
           p.addEventListener('click',show);
+          p.addEventListener('mouseenter',show);
           p.addEventListener('focus',show);
           p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}});
         }
@@ -96,4 +102,7 @@
     }
     render();
   }
+  }
+  initialize();
+  document.addEventListener('jobiew:profile-scope-changed',event=>initialize(event.detail?.interviewChecks||[]));
 })();

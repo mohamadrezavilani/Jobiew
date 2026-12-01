@@ -9,12 +9,12 @@
 <link rel="stylesheet" href="{% static 'companies/css/jobiew_vazir_v110.css' %}">
 <link rel="stylesheet" href="{% static 'companies/css/profile_v210.css' %}?v=251">
 <link rel="stylesheet" href="{% static 'companies/css/reference_v251.css' %}">
-<link rel="stylesheet" href="{% static 'companies/css/profile_reference_v251.css' %}">
-<script defer src="{% static 'companies/js/profile_v210.js' %}?v=250"></script>
-{% if show_history %}<script defer src="{% static 'companies/js/staff_history_v222.js' %}?v=251"></script>{% endif %}
+<link rel="stylesheet" href="{% static 'companies/css/profile_reference_v251.css' %}?v=252">
+<script defer src="{% static 'companies/js/profile_v210.js' %}?v=252"></script>
+{% if show_history %}<script defer src="{% static 'companies/js/staff_history_v222.js' %}?v=252"></script>{% endif %}
 <script defer src="{% static 'companies/js/persian_digits_v22.js' %}"></script>
 </head>
-<body class="company-v210" data-evaluation="work">
+<body class="company-v210" data-evaluation="work"{% if not private_preview %} data-profile-interactions="252"{% endif %}>
 <a href="#main-content" class="wi-skip">رفتن به محتوای اصلی</a>
 <header class="top"><a class="brand" href="{% if home_preview_enabled %}{% url 'home-v210-preview' %}{% else %}{% url 'company-index' %}{% endif %}"><img class="brand-logo" src="{% static 'companies/img/jobiew_logo_home_v219.svg' %}" alt="جابیو" width="142" height="45"></a>
 <nav aria-label="راهبری اصلی">
@@ -47,6 +47,7 @@
  <div class="summary-source-score"><span class="summary-score-source">تحلیل متن‌ها</span><span class="summary-score-value"><bdi>{% if scope.ai.available %}{{ scope.average }}{% else %}—{% endif %}</bdi>{% if scope.ai.available %}<small>از ۱۰</small>{% else %}<small>بدون داده</small>{% endif %}</span><span class="summary-score-count">{{ scope.used_count }} تجربهٔ مؤثر در امتیاز</span></div></div>
  <small class="summary-total-v251">{{ scope.count }} تجربهٔ {% if scope.kind == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست{% if scope.kind == 'work' and selected_family %} در حوزه{% endif %}</small></a>{% endfor %}
  </div></div></header></section>
+ <p id="profile-scope-status" role="status" aria-live="polite" hidden></p>
  <p class="profile-source-v247"><strong>منبع فعلی: تحلیل متن‌ها.</strong> امتیاز مستقیم کاربران پس از احراز هویت واقعی ارائه می‌شود.</p>
 <section class="hero-analysis reference-profile-v227" id="evaluation" aria-label="ارزیابی مستقل شرایط کار و مصاحبه">
  {% for scope in scopes %}
@@ -57,7 +58,7 @@
   <div class="source-toggle source-tabs-v251" role="group" aria-label="منبع ارزیابی"><span aria-disabled="true">امتیاز کاربران</span><strong aria-current="true">تحلیل متن‌ها</strong><span aria-disabled="true">مقایسهٔ دو منبع</span></div></header>
   <div class="experience-pair live-pair-v251">
   {% if scope.kind == 'work' %} <section class="profile-job-family" aria-label="فیلتر حوزهٔ شغلی">
-   <form class="family-form-v251" method="get" action="{{ profile_action }}">
+   {% if private_preview %}<form class="family-form-v251" method="get" action="{{ profile_action }}">
     <label for="profile-job-family">حوزهٔ شغلی تجربهٔ کاری
       <select id="profile-job-family" name="family">
        <option value="">همهٔ شرایط کاری</option>
@@ -65,7 +66,7 @@
       </select>
     </label>
     <button type="submit">نمایش ارزیابی این حوزه</button>
-   </form>
+   </form>{% endif %}
    <div class="category-options family-chips-v251" aria-label="محدودهٔ تجربه‌های کاری"><a href="{{ profile_action }}"{% if not selected_family %} aria-current="true"{% endif %}>همه تجربه‌های کاری <span>{{ all_work_count }}</span></a>{% for option in family_options %}{% if option.2 or selected_family == option.0 %}<a href="{{ profile_action }}?family={{ option.0|urlencode }}"{% if selected_family == option.0 %} aria-current="true"{% endif %}>{{ option.1 }} <span>{{ option.2 }}</span></a>{% endif %}{% endfor %}</div>
    {% if selected_family %}
     <p>فقط تجربهٔ کاری در حوزهٔ انتخابی محاسبه می‌شود؛ مصاحبه برای کل شرکت است.{% if not work.count %} هنوز تجربهٔ قابل فهرستی با دسته‌بندی معتبر در این حوزه وجود ندارد.{% elif not work.ai.available %} این حوزه هنوز امتیاز منتشرشده ندارد.{% endif %}</p>

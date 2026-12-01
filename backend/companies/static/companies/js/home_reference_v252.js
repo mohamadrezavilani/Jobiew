@@ -8,7 +8,7 @@ const body = document.body, ns = 'http://www.w3.org/2000/svg';
 const compact = matchMedia('(max-width:650px)');
 const popup = $('radarpopup'), message = $('discovery-status');
 let data, rows = new Map(), markers = new Map(), map, mapLoading, mapLoaded=false;
-let requestController, sequence=0, searchTimer, selectedId=null, owner=null;
+let requestController, sequence=0, searchTimer, selectedId=null, owner=null, pinned=false;
 let drawerState=null, drag=-1, appliedUrl=location.href, demoTimer=null;
 const modeStates=new Map();
 const fa=n=>String(n).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[+x]).replace('.', '٫');
@@ -18,12 +18,39 @@ function wrap(el,label,limit=16){
  const lines=[];let line='';for(const word of label.split(' ')){if(line&&(line+' '+word).length>limit){lines.push(line);line=word;}else line+=(line?' ':'')+word;}if(line)lines.push(line);
  lines.forEach((s,i)=>svg('tspan',{x:el.getAttribute('x'),dy:i?16:0},el).textContent=s);
 }
-function closePreview(){popup.hidden=true;owner=null;}
+function closePreview(){popup.hidden=true;owner=null;pinned=false;}
+function closeTransientPreview(){if(!pinned)closePreview();}
 function announce(text){message.textContent=text;message.hidden=!text;}
-function readPayload(){data=JSON.parse($('home-discovery-v252').textContent);rows=new Map([...document.querySelectorAll('#list article.company')].map(r=>[r.dataset.companyId,r]));}
+function readPayload(){data=JSON.parse($('home-discovery-v252').textContent);rows=new Map([...document.querySelectorAll('#list article.company')].map(r=>[r.dataset.companyId,r]));renderMiniRadars();}
+function renderMiniRadars(){
+ data.cards.forEach((card,index)=>{
+  const chart=rows.get(card.id)?.querySelector('.radartrigger[data-source="ai"] svg');if(!chart)return;
+  const axes=card.ai.axes,pos=(i,v)=>point(i,32*v/10,40,40);
+  chart.replaceChildren();chart.setAttribute('viewBox','0 0 80 80');
+  [5,10].forEach(v=>svg('polygon',{points:axes.map((_,i)=>pos(i,v).join(',')).join(' '),fill:'none',stroke:'#e3eaf1','stroke-width':1},chart));
+  axes.forEach((_,i)=>{const [x,y]=pos(i,10);svg('line',{x1:40,y1:40,x2:x,y2:y,stroke:'#e3eaf1','stroke-width':1},chart);});
+  const defs=svg('defs',{},chart);
+  axes.forEach((axis,i)=>{
+   const next=axes[(i+1)%6];if(axis.score===null||next.score===null)return;
+   const p=pos(i,axis.score),q=pos((i+1)%6,next.score),id='home-radar-gradient-'+index+'-'+i;
+   const gradient=svg('linearGradient',{id,gradientUnits:'userSpaceOnUse',x1:p[0],y1:p[1],x2:q[0],y2:q[1]},defs);
+   svg('stop',{offset:'0%','stop-color':color(axis)},gradient);svg('stop',{offset:'100%','stop-color':color(next)},gradient);
+   svg('polygon',{points:[[40,40],p,q].map(x=>x.join(',')).join(' '),fill:'url(#'+id+')','fill-opacity':'.14',stroke:'none'},chart);
+   svg('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:'url(#'+id+')','stroke-width':1.8},chart);
+  });
+  axes.forEach((axis,i)=>{if(axis.score===null)return;const p=pos(i,axis.score);
+   svg('line',{x1:40,y1:40,x2:p[0],y2:p[1],stroke:color(axis),'stroke-width':.8,'stroke-opacity':'.65'},chart);
+   const dot=svg('circle',{cx:p[0],cy:p[1],r:2.5,fill:color(axis),'data-sufficiency':axis.sufficiency},chart);
+   svg('title',{},dot).textContent=axis.label+' · '+fa(axis.score)+' از ۱۰ · '+fa(axis.count)+' متن مرتبط';
+  });
+  svg('text',{x:40,y:41,'text-anchor':'middle','dominant-baseline':'middle',fill:'#07577d','font-size':16,'font-weight':800,stroke:'white','stroke-width':4,'paint-order':'stroke'},chart).textContent=card.average===null?'—':fa(card.average);
+ });
+}
 function color(axis){return axis.sufficiency==='partial'?'#d99a37':axis.score===null?'#9aa6b5':data.mode==='interview'?'#21a6a0':'#2876b9';}
-function openPreview(trigger){
- if(owner===trigger&&!popup.hidden)return;
+function openPreview(trigger, pin=false){
+ if(pinned&&!pin&&owner!==trigger)return;
+ if(owner===trigger&&!popup.hidden){pinned=pinned||pin;return;}
+ pinned=pin;
  const item=data.cards.find(c=>c.id===trigger.closest('.company').dataset.companyId);if(!item)return;
  owner=trigger;const users=trigger.dataset.source==='users';
  const axes=item.ai.axes.map(a=>users?{...a,score:null,count:0,sufficiency:'insufficient'}:a);
@@ -160,7 +187,7 @@ document.addEventListener('submit',e=>{const form=e.target;if(!form.matches('.in
 document.addEventListener('input',e=>{if(e.target.matches('#drawer [data-range]')){setAxis(+e.target.dataset.range,Number(e.target.value));return;}if(e.target.id!=='search')return;clearTimeout(searchTimer);if(requestController){++sequence;requestController.abort();}const url=formUrl(e.target.form);searchTimer=setTimeout(()=>update(url,{push:false,replace:true}),280);});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='sort'){update(formUrl(t.form));return;}if(t.id==='family-filter'){const url=new URL(appliedUrl);if(t.value)url.searchParams.set('family',t.value);else url.searchParams.delete('family');url.searchParams.delete('page');update(url,{keepDrawer:true});return;}if(t.matches('#drawer [data-enable]')){const i=+t.dataset.enable;setAxis(i,t.checked?5:null);if(t.id)$(t.id)?.focus();return;}if(t.matches('#drawer select[data-axis-index]'))drawFilter();});
 document.addEventListener('click',e=>{
- const trigger=e.target.closest('.radartrigger');if(trigger){e.preventDefault();openPreview(trigger);return;}
+ const trigger=e.target.closest('.radartrigger');if(trigger){e.preventDefault();openPreview(trigger,true);return;}
  closePreview();
  if(e.target.closest('#open')){openDrawer();return;}
  if(e.target.closest('#close,#scrim')){closeDrawer();return;}
@@ -170,10 +197,10 @@ document.addEventListener('click',e=>{
  const row=e.target.closest('#list article.company');if(row&&!e.target.closest('a,button'))select(row.dataset.companyId,false);
 });
 document.addEventListener('pointerover',e=>{const t=e.target.closest('.radartrigger');if(t&&!t.contains(e.relatedTarget))openPreview(t);});
-document.addEventListener('pointerout',e=>{const t=e.target.closest('.radartrigger');if(t&&!t.contains(e.relatedTarget))closePreview();});
+document.addEventListener('pointerout',e=>{const t=e.target.closest('.radartrigger');if(t&&!t.contains(e.relatedTarget))closeTransientPreview();});
 document.addEventListener('focusin',e=>{const t=e.target.closest('.radartrigger');if(t)openPreview(t);if(!$('drawer').inert&&!$('drawer').contains(e.target))$('close').focus();});
-document.addEventListener('focusout',e=>{if(e.target.closest('.radartrigger'))closePreview();});
-document.addEventListener('scroll',closePreview,{capture:true,passive:true});window.addEventListener('resize',closePreview);
+document.addEventListener('focusout',e=>{if(e.target.closest('.radartrigger'))closeTransientPreview();});
+document.addEventListener('scroll',closeTransientPreview,{capture:true,passive:true});window.addEventListener('resize',closeTransientPreview);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closePreview();if(!$('drawer').inert){e.preventDefault();closeDrawer();}return;}
  const knob=e.target.closest('[data-knob]');if(knob&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const i=+knob.dataset.knob,v=Number(selectors()[i].value||5);setAxis(i,e.key==='Home'?1:e.key==='End'?10:Math.max(1,Math.min(10,v+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))));document.querySelector('[data-knob="'+i+'"]').focus();return;}

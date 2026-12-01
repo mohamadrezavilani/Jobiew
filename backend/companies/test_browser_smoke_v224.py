@@ -352,7 +352,13 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
 
     def test_anonymous_public_design_candidate_desktop_and_mobile(self):
         from unittest.mock import patch
+        from experiences.models import ExperienceJobFamilyEvent
+        from experiences.job_families_v211 import job_title_digest
         self.approve_test_location(self.company)
+        experience=PublicExperience.objects.get(company=self.company,source_kind='work')
+        ExperienceJobFamilyEvent.objects.create(experience=experience,reviewer=self.staff,family='tech_product_data',
+            source_content_sha256=experience.content_sha256,job_title_sha256=job_title_digest(experience.job_title),
+            reason='Synthetic job family review for browser interaction.')
         flags = {**self.flags, 'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
                  'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1',
                  'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0',
@@ -396,8 +402,11 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     page.screenshot(path=str(Path(os.environ.get(
                         'JOBIEW_BROWSER_SCREENSHOT_DIR', '/tmp/jobiew-v224-browser-ci')) /
                         f'public-profile-{width}.png'), full_page=True, animations='disabled')
-                    page.locator('#profile-job-family').select_option('tech_product_data')
-                    page.locator('.profile-job-family button').click()
+                    page.evaluate('window.profileReferenceSentinel=252')
+                    page.locator('.family-chips-v251 a[href*="family=tech_product_data"]').click()
+                    page.wait_for_url('**/*family=tech_product_data*')
+                    self.assertEqual(page.evaluate('window.profileReferenceSentinel'),252)
+                    self.assertEqual(page.locator('.family-chips-v251 a[aria-current="true"]').count(),1)
                     self.assertIn('family=tech_product_data', page.url)
                     page.locator('.profile-compare-action').click()
                     self.assertIn('family=tech_product_data', page.url)
