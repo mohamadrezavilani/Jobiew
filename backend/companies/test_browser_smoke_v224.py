@@ -338,6 +338,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 action = card.locator('.company-map-select')
                 action.wait_for(state='visible')
                 self.assertEqual(pin.count(), 1)
+                self.assertRegex(page.locator('#mapcount').inner_text(), '[۱1] مکان تأییدشده در این صفحه')
                 action.click()
                 self.assertEqual(pin.get_attribute('aria-pressed'), 'true')
                 self.assertEqual(action.get_attribute('aria-pressed'), 'true')
@@ -482,3 +483,57 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
         self.assertEqual(ExperienceReviewEvent.objects.filter(review_field='copyright').count(),1)
         self.assertEqual(CriteriaScoreReviewEvent.objects.count(),1)
         self.assertFalse(CriteriaCompanyReleaseEvent.objects.exists())
+
+
+    def test_home_many_rows_and_released_score_stay_inside_reference_workspace(self):
+        from unittest.mock import patch
+        from companies.public_scorecard_v210 import blank_source
+        from companies.discovery_v211 import discovery_context
+        for index in range(23):
+            Company.objects.create(id='v248-row-'+str(index),
+                display_name='شرکت آزمایشی با عنوان طولانی برای تست واکنش‌گرایی '+str(index),
+                source_name='synthetic',source_url='https://example.test/v248-'+str(index))
+        ai=blank_source('work')
+        ai.update(available=True,coverage_count=2,scored_axes=2)
+        ai['axes'][0].update(score=7.5,count=2,sufficiency='partial')
+        ai['axes'][1].update(score=6.0,count=1,sufficiency='partial')
+        def fixture_context(request):
+            result=discovery_context(request)
+            result['scorecards']={self.company.pk:{'sources':{'ai':ai}}}
+            return result
+        flags={**self.flags,'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
+               'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1','JOBIEW_DISCOVERY_INDEX_V229_ENABLED':'0',
+               'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0'}
+        with patch.dict(os.environ,flags),patch('companies.home_v210.discovery_context',side_effect=fixture_context):
+            for width in (1280,1024,390):
+                with self.subTest(width=width),self.browser_page(width,844) as page:
+                    page.context.clear_cookies()
+                    page.goto(self.live_server_url+reverse('company-index'))
+                    self.assertEqual(page.locator('#list article.company').count(),24)
+                    self.assertEqual(page.locator('.home-source-note-v248').count(),1)
+                    self.assertEqual(page.locator('.score-main-v248').count(),1)
+                    self.assertEqual(page.locator('.small-hex circle').count(),2)
+                    self.assertEqual(page.locator('.home-compare-v248:visible').count(),1)
+                    self.assertTrue(page.locator('#mapcount').is_hidden())
+                    bounds=page.evaluate("""() => {
+                        const list=document.querySelector('#list'), map=document.querySelector('.mapbox'),
+                            panel=document.querySelector('.companies-panel'), row=list.querySelector('.company'),
+                            a=map.getBoundingClientRect(), p=panel.getBoundingClientRect();
+                        return {width:document.documentElement.scrollWidth, listWidth:list.clientWidth,
+                            listScrollWidth:list.scrollWidth, listHeight:list.clientHeight,
+                            listScrollHeight:list.scrollHeight, rowHeight:row.getBoundingClientRect().height,
+                            mapTop:a.top,panelTop:p.top,mapLeft:a.left,panelRight:p.right};
+                    }""")
+                    self.assertLessEqual(bounds['width'],width+3,bounds)
+                    self.assertLessEqual(bounds['listScrollWidth'],bounds['listWidth']+2,bounds)
+                    self.assertGreater(bounds['listScrollHeight'],bounds['listHeight'],bounds)
+                    self.assertLessEqual(bounds['listHeight'],550,bounds)
+                    if width>900:
+                        self.assertAlmostEqual(bounds['mapTop'],bounds['panelTop'],delta=2)
+                        self.assertGreaterEqual(bounds['mapLeft']+2,bounds['panelRight'])
+                    page.locator('.card-axis-details summary').click()
+                    self.assertTrue(page.locator('.card-axis-details').evaluate('(el)=>el.open'))
+                    self.assertEqual(page.locator('.card-axis-details li').count(),6)
+                    directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
+                    directory.mkdir(parents=True,exist_ok=True)
+                    page.screenshot(path=str(directory/('home-v248-many-'+str(width)+'.png')),full_page=True,animations='disabled')

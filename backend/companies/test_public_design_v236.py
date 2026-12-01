@@ -117,3 +117,16 @@ class PublicDesignV236Tests(TestCase):
         self.assertNotContains(response,'class="unavailable"')
         self.assertNotContains(response,'V236_PRIVATE_BODY')
         self.assertContains(response,'راهنمای کامل ارزیابی')
+
+
+    def test_home_compact_real_source_and_no_repeated_disabled_columns(self):
+        with patch.dict('os.environ', self.flags):
+            r=self.client.get(self.home)
+        self.assertContains(r,'home_v248.css')
+        self.assertContains(r,'رأی مستقیم کاربران هنوز در دسترس نیست',count=1)
+        self.assertContains(r,'امتیاز قابل انتشار ندارد',count=1)
+        self.assertNotContains(r,'احراز هویت و رأی مستقیم در دست توسعه')
+        self.assertNotContains(r,'صفر، نمرهٔ نبود اطلاعات نیست')
+        self.assertContains(r,'id="mapcount"')
+        self.assertContains(r,'home-search-submit')
+        self.assertContains(r,'home-reading-disclosure-v248')
