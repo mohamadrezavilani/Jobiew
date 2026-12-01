@@ -47,7 +47,7 @@
  <div class="summary-source-score"><span class="summary-score-source">تحلیل متن‌ها</span><span class="summary-score-value"><bdi>{% if scope.ai.available %}{{ scope.average }}{% else %}—{% endif %}</bdi>{% if scope.ai.available %}<small>از ۱۰</small>{% else %}<small>بدون داده</small>{% endif %}</span><span class="summary-score-count">{{ scope.used_count }} تجربهٔ مؤثر در امتیاز</span></div></div>
  <small class="summary-total-v251">{{ scope.count }} تجربهٔ {% if scope.kind == 'work' %}کاری{% else %}مصاحبه{% endif %} قابل فهرست{% if scope.kind == 'work' and selected_family %} در حوزه{% endif %}</small></a>{% endfor %}
  </div></div></header></section>
- <p class="profile-source-v247"><strong>منبع فعلی: تحلیل متن‌ها.</strong> رأی مستقیم هنوز فعال نیست.</p>
+ <p class="profile-source-v247"><strong>منبع فعلی: تحلیل متن‌ها.</strong> امتیاز مستقیم کاربران پس از احراز هویت واقعی ارائه می‌شود.</p>
 <section class="hero-analysis reference-profile-v227" id="evaluation" aria-label="ارزیابی مستقل شرایط کار و مصاحبه">
  {% for scope in scopes %}
  <section class="profile-panel reference-scope experience-section {{ scope.kind }}-experience-section" aria-labelledby="scope-{{ scope.kind }}">
