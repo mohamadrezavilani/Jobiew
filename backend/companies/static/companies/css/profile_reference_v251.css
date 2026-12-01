@@ -152,3 +152,11 @@
 .company-v210 .reference-radar-layout-v251{width:100%;max-width:none;min-width:0}
 @media(min-width:1000px){.company-v210 .family-form-v251{float:left;max-width:48%}.company-v210 .profile-job-family::after{content:"";display:block;clear:both}.company-v210 .family-chips-v251{margin:0;min-height:36px}}
 @media(max-width:700px){.company-v210 .data-guide-grid{grid-template-columns:minmax(0,1fr)}.company-v210 .data-guide-card{padding:18px}.company-v210 .family-form-v251 label{flex-direction:column;align-items:stretch}.company-v210 .family-form-v251{max-width:100%}}
+
+/* Use the section grid rather than floats: chips and select never compete for the same width. */
+.company-v210 .profile-job-family{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+.company-v210 .profile-job-family .family-form-v251{grid-column:1;grid-row:2;float:none;max-width:620px;width:100%;margin:0;display:flex;align-items:flex-end;min-width:0}
+.company-v210 .profile-job-family .family-chips-v251{grid-column:1;grid-row:1;min-width:0;margin:0}
+.company-v210 .profile-job-family .family-chips-v251 a{flex-shrink:0;max-width:100%;overflow-wrap:anywhere}
+.company-v210 .profile-job-family p{grid-column:1/-1;margin:0}
+@media(min-width:1000px){.company-v210 .profile-job-family{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}.company-v210 .profile-job-family .family-form-v251{grid-column:2;grid-row:1;max-width:100%;width:100%;min-width:0}.company-v210 .profile-job-family .family-form-v251 label{width:100%;min-width:0}.company-v210 .profile-job-family .family-form-v251 button{flex-shrink:0;font-size:12px;padding:8px}.company-v210 .profile-job-family::after{display:none}}

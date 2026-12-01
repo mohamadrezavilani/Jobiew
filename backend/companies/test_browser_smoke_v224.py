@@ -560,13 +560,23 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             for i,axis in enumerate(ai['axes']):
                 axis.update(score=round(4.5+i*.6,1),count=6+i,sufficiency='sufficient')
             return {'sources':{'ai':ai,'users':blank_source(kind)}}
-        flags={**self.flags,'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1','JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1','JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'1'}
-        with patch.dict(os.environ,flags),patch('companies.profile_v210.public_scorecard',side_effect=fixture_card):
+        from datetime import datetime, timezone as utc_timezone
+        def history_fixture(company, family=None):
+            result={}
+            for kind in ('work','interview'):
+                axes=fixture_card(company,kind)['sources']['ai']['axes']
+                result[kind]={'kind':kind,'axis_labels':[a['label'] for a in axes],'points':[
+                    {'captured_at':datetime(2026,11,29,6,tzinfo=utc_timezone.utc),'average':6.0,'coverage_count':15,'break_before':False,'axes':[{k:a[k] for k in ('label','score','count','sufficiency')} for a in axes]}]}
+            return result
+        flags={**self.flags,'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1','JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1','JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'1','JOBIEW_DUAL6_PUBLICATION_ENABLED':'1','JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED':'1','JOBIEW_COMPANY_RELEASE_ONLY_ENABLED':'1'}
+        with patch.dict(os.environ,flags),patch('companies.profile_v210.public_scorecard',side_effect=fixture_card),patch('companies.profile_v210.proof_chart_history',side_effect=history_fixture):
             with self.browser_page(1440,1000) as page:
                 page.context.clear_cookies()
                 page.goto(self.live_server_url+reverse('company-detail',args=[self.company.pk]))
                 self.assertEqual(page.locator('.reference-radar-svg').count(),2)
                 self.assertEqual(page.locator('.radar-observed-point').count(),12)
+                self.assertEqual(page.locator('.reference-trend-card').count(),2)
+                self.assertEqual(page.locator('#observed-history-work circle').count(),6)
                 bounds=page.evaluate("""() => {let a=document.querySelector('.company-evaluation-heading'), r=document.querySelector('.reference-radar-layout-v251'), s=document.querySelector('.company-scores-panel');return {overflow:document.documentElement.scrollWidth, heading:a.clientWidth,summary:s.clientWidth,radar:r.clientWidth};}""")
                 self.assertLessEqual(bounds['overflow'],1443,bounds)
                 self.assertGreater(bounds['summary'],bounds['heading']*.4,bounds)
