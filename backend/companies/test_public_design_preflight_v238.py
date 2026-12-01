@@ -89,3 +89,23 @@ class PublicDesignPreflightTests(SimpleTestCase):
         self.assertIn('PREFLIGHT_ONLY_NOT_PUBLIC_LAUNCH_APPROVAL', out.getvalue())
         self.assertNotIn('public.example.test', out.getvalue())
         self.assertNotIn('jobiew_stage', out.getvalue())
+
+    def test_explicit_history_opt_in_does_not_allow_voting_or_staging(self):
+        flags = {**self.flags(), 'JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'1',
+                 'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1','JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
+                 'JOBIEW_DUAL6_PUBLICATION_ENABLED':'1',
+                 'JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED':'1',
+                 'JOBIEW_COMPANY_RELEASE_ONLY_ENABLED':'1'}
+        with (patch.dict('os.environ',flags),
+              patch(MODULE+'.connection',self.connection()),
+              patch(MODULE+'.MigrationRecorder') as recorder):
+            recorder.return_value.applied_migrations.return_value = set(MIGRATIONS)
+            self.assertFalse(preflight()['configuration_ready'])
+            recorder.assert_not_called()
+            self.assertTrue(preflight(allow_proof_history=True)['configuration_and_schema_ready'])
+            for change in ({'JOBIEW_SIX_VOTING_WRITE_ENABLED':'1'},
+                           {'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'1'},
+                           {'JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'2'},
+                           {'JOBIEW_COMPANY_RELEASE_ONLY_ENABLED':'0'}):
+                with self.subTest(change=change), patch.dict('os.environ',change):
+                    self.assertFalse(preflight(allow_proof_history=True)['configuration_ready'])

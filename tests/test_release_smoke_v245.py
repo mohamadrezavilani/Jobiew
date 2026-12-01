@@ -77,3 +77,20 @@ class ReleaseSmokeV245Tests(unittest.TestCase):
         self.assertFalse(report['http_smoke_passed'])
         self.assertFalse(report['checks']['home'])
         self.assertFalse(report['checks']['static_css_home_v248.css'])
+
+    def test_expected_proof_history_requires_numeric_only_payload_and_real_panel(self):
+        payload = {kind:{'kind':kind,'axis_labels':['label']*6,'points':[]}
+                   for kind in ('work','interview')}
+        def fixture(origin,path):
+            if path.startswith('/companies/') and not path.endswith('/vote/'):
+                body = (b'class="company-v210" reference-trend-card observed-history '
+                        b'<script id="proof-history-json-v241" type="application/json">'
+                        +json.dumps(payload).encode()+b'</script>')
+                return 200,{'Content-Type':'text/html','Cache-Control':'no-store'},body
+            return self.fake(origin,path)
+        self.assertTrue(smoke.run('https://example.test','id',reader=fixture,
+                                  expect_proof_history=True)['http_smoke_passed'])
+        self.assertFalse(smoke.run('https://example.test','id',reader=fixture)['http_smoke_passed'])
+        payload['work']['private_extra']='not permitted'
+        self.assertFalse(smoke.run('https://example.test','id',reader=fixture,
+                                   expect_proof_history=True)['checks']['profile'])
