@@ -88,3 +88,32 @@ class PublicDesignV236Tests(TestCase):
         self.assertContains(r, 'بدون داده')
         self.assertContains(r, '2 متن دارای امتیاز منتشرشده')
         self.assertNotContains(r, 'V236_PRIVATE_BODY')
+
+
+    def test_profile_counts_distinct_released_contributors_and_compact_unavailable_ui(self):
+        from companies.public_scorecard_v210 import blank_source
+        from django.urls import reverse
+        # The public DTO supplies distinct contributor count; six axis
+        # counts overlap and must never be added to compute this number.
+        work = blank_source('work')
+        work.update(available=True, coverage_count=1, scored_axes=2)
+        work['axes'][0].update(score=7.0, count=1, sufficiency='partial')
+        work['axes'][1].update(score=5.0, count=1, sufficiency='partial')
+        def card(company, kind, family=None):
+            return {'sources': {'ai': work if kind == 'work' else blank_source(kind),
+                                'users': blank_source(kind)}}
+        with patch.dict('os.environ', {**self.flags,'JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'0'}), patch(
+                'companies.profile_v210.public_scorecard',side_effect=card):
+            response=self.client.get(self.profile)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.context['work']['used_count'],1)
+        self.assertEqual(response.context['work']['partial_axes'],2)
+        self.assertEqual(response.context['interview']['used_count'],0)
+        self.assertContains(response,'1 تجربهٔ مؤثر در امتیاز')
+        self.assertContains(response,'2 معیار اطلاعات ناقص دارد')
+        self.assertContains(response,'دسته‌بندی شغلی تجربه‌های قابل فهرست هنوز تکمیل نشده است')
+        self.assertNotContains(response,'نمای قبلی ارزیابی')
+        self.assertNotContains(response,'class="reference-trend-card observed-history"')
+        self.assertNotContains(response,'class="unavailable"')
+        self.assertNotContains(response,'V236_PRIVATE_BODY')
+        self.assertContains(response,'راهنمای کامل ارزیابی')

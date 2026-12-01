@@ -3177,3 +3177,36 @@ a.company-summary-score:focus-visible{outline:3px solid var(--teal);outline-offs
 .company-v210 .profile-axis-limited{color:#805012}
 .company-v210 .reference-score-card .profile-axes .axis-partial .axis-score{color:#805012}
 .company-v210 .reference-score-card .profile-axes .axis-insufficient .axis-score{color:#708697}
+
+/* V247: a concise, count-first public profile. Retain all six independent axes. */
+.company-v210 .profile-overview-v247{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0 2px}
+.company-v210 .profile-overview-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:15px 18px;border:1px solid #dce8ee;border-radius:12px;background:#f8fbfc;min-width:0}
+.company-v210 .profile-overview-card>div:first-child{min-width:0}.company-v210 .profile-overview-card strong{font-size:15px;color:#07577d}.company-v210 .profile-overview-card small{display:block;color:#546c7e;font-size:12px}.company-v210 .overview-value{font-size:28px;font-weight:800;color:#07577d;white-space:nowrap;line-height:1.2}.company-v210 .overview-value small{display:inline;font-size:12px;font-weight:500}.company-v210 .overview-count{grid-column:1/-1;font-weight:700;color:#254d5b;font-size:13px}.company-v210 .profile-overview-card>small{grid-column:1/-1}
+.company-v210 .profile-source-v247{font-size:13px;color:#536879;line-height:1.85}.company-v210 .profile-source-v247 strong{color:#254d5b}
+.company-v210 .scope-counts-v247{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;font-size:13px;color:#536879}.company-v210 .scope-counts-v247 strong{color:#07577d;font-size:16px}.company-v210 .scope-counts-v247 a,.company-v210 .guide-links-v247 a{color:#07577d;text-decoration:underline;text-underline-offset:3px}
+.company-v210 .scope-coverage-note{margin:0 0 12px;padding:10px 12px;border-inline-start:3px solid #be8735;background:#fff9ee;color:#724b18;border-radius:7px;line-height:1.9;font-size:13px}
+.company-v210 .reference-scope-panels.current-only-v247{grid-template-columns:minmax(0,1fr)}
+.company-v210 .current-only-v247 .reference-score-card{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.35fr);gap:12px;align-items:start}
+.company-v210 .current-only-v247 .reference-score-card h3{grid-column:1/-1;margin:0}
+.company-v210 .current-only-v247 .reference-score-card .profile-axes{margin:0}
+.company-v210 .reference-score-card .profile-axes li strong{font-size:13px;line-height:1.7}
+.company-v210 .reference-score-card .profile-axes li small{font-size:12px;color:#546c7e}
+.company-v210 .compact-guide-v247{background:#fff;border-radius:16px;border:1px solid #e1e9ee;padding:20px 24px}
+.company-v210 .compact-guide-v247 .data-guide-heading{margin:0 0 12px}
+.company-v210 .guide-notes-v247{display:grid;gap:8px}
+.company-v210 .guide-notes-v247 details{border:1px solid #e0e9ee;border-radius:9px;padding:10px 14px}
+.company-v210 .guide-notes-v247 summary{cursor:pointer;color:#07577d;font-weight:700;font-size:14px}
+.company-v210 .guide-notes-v247 p{margin:9px 0 2px;font-size:13px;color:#536879;line-height:1.95}
+.company-v210 .guide-links-v247{margin-top:14px;font-size:13px}
+@media(max-width:950px){.company-v210 .current-only-v247 .reference-score-card{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.company-v210 .top .actions .profile-compare-action:first-child{display:inline-flex;justify-content:center}.company-v210 .profile-overview-card{padding:10px;gap:4px}.company-v210 .overview-value{font-size:22px}.company-v210 .compact-guide-v247{padding:14px}}
+@media(max-width:430px){.company-v210 .profile-overview-card{grid-template-columns:minmax(0,1fr)}.company-v210 .profile-overview-card .overview-value{grid-row:2}.company-v210 .scope-counts-v247{gap:4px 10px}}
+
+/* Native selects size themselves to their longest option unless their
+   grid/flex track is explicitly shrinkable. Preserve long family labels
+   in the picker without expanding the whole document. */
+.company-v210 .company-hero,.company-v210 .profile-job-family,.company-v210 .profile-job-family form{min-width:0;max-width:100%}
+.company-v210 .profile-job-family label{grid-template-columns:minmax(0,1fr);flex:1 1 240px;min-width:0;max-width:100%}
+.company-v210 .profile-job-family select{width:100%;min-width:0;max-width:100%}
+.company-v210 .profile-overview-card,.company-v210 .scope-counts-v247,.company-v210 .guide-notes-v247 details{overflow-wrap:anywhere;min-width:0}
+@media(max-width:700px){.company-v210 .profile-job-family label{flex:1 1 100%}.company-v210 .profile-job-family button{max-width:100%;white-space:normal}}

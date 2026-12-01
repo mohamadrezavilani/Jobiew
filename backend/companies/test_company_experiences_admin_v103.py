@@ -118,3 +118,25 @@ class CompanyExperiencesAdminV103Tests(TestCase):
         self.assertNotContains(response, 'five_v1')
         self.assertNotContains(response, 'مقایسهٔ پنج شاخص')
         self.assertNotContains(response, 'بررسی پنج معیار و انتشار AI')
+
+
+    def test_family_review_queue_excludes_current_decisions_including_unknown(self):
+        from experiences.models import ExperienceJobFamilyEvent
+        from experiences.job_families_v211 import job_title_digest
+        url=self.list_url+'?kind=work&family_review=pending'
+        first=self.client.get(url)
+        self.assertEqual(first.context['page_obj'].paginator.count,1)
+        self.assertContains(first, 'نیازمند دسته‌بندی انسانی')
+        add=reverse('admin:experiences_experiencejobfamilyevent_add')+'?experience='+str(self.exp.pk)
+        self.assertContains(first,add)
+        self.assertContains(self.client.get(self.detail_url),add)
+        ExperienceJobFamilyEvent.objects.create(experience=self.exp,reviewer=self.root,
+            family='unknown',source_content_sha256=self.exp.content_sha256,
+            job_title_sha256=job_title_digest(self.exp.job_title),
+            reason='عنوان ثبت‌شده برای انتساب انسانی کافی نیست.')
+        self.assertEqual(self.client.get(url).context['page_obj'].paginator.count,0)
+        self.assertContains(self.client.get(self.list_url),'نامشخص / قابل دسته‌بندی نیست')
+        PublicExperience.objects.filter(pk=self.exp.pk).update(job_title='عنوان تغییر کرده')
+        self.assertEqual(self.client.get(url).context['page_obj'].paginator.count,1)
+        self.assertEqual(ExperienceJobFamilyEvent.objects.count(),1)
+        self.assertEqual(self.client.post(url,{}).status_code,405)

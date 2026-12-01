@@ -20,6 +20,7 @@ from companies.proof_chart_history_v241 import proof_chart_history, public_histo
 from companies.sufficiency_ui_v244 import sufficiency_context
 from criteria_v2.registry import axes_for
 from experiences.job_families_v211 import JOB_FAMILIES, FAMILY_KEYS, current_family_experience_ids
+from experiences.job_family_coverage_v220 import audited_family_coverage
 
 
 def _radar_geometry(axes):
@@ -57,6 +58,10 @@ def _scope(company, kind, count, *, family=None):
             for axis in ai['axes']]
     return {
         'kind': kind, 'count': count,
+        # Distinct contributing experiences, NOT a sum of six axis counts.
+        'used_count': ai['coverage_count'] if ai['available'] else 0,
+        'partial_axes': sum(a['sufficiency'] == 'partial' for a in axes),
+        'missing_axes': sum(a['sufficiency'] == 'insufficient' for a in axes),
         'label': 'تجربه کاری' if kind == 'work' else 'تجربه مصاحبه',
         'ai': ai, 'axes': axes, 'average': _numeric_average(ai['axes']),
         'vertices': vertices, 'edges': edges,
@@ -94,6 +99,8 @@ def render_design(request, pk, *, private):
     company = get_object_or_404(Company, pk=pk)
     qs = _public_experience_queryset(company)
     work_qs = qs.filter(source_kind='work')
+    family_coverage = audited_family_coverage(company=company)
+    family_counts = family_coverage['listable_metadata_by_family']
     if family is not None:
         ids = current_family_experience_ids(company, family)
         work_qs = work_qs.filter(pk__in=ids)
@@ -119,7 +126,9 @@ def render_design(request, pk, *, private):
         'company': company, 'work': work, 'interview': interview,
         'scopes': (work, interview),
         'verified_location': verified_location,
-        'family_options': JOB_FAMILIES,
+        'family_options': [(key, label, family_counts[key]) for key, label in JOB_FAMILIES],
+        'has_reviewed_families': any(family_counts.values()),
+        'has_history_points': bool(work['history']['points'] or interview['history']['points']),
         'selected_family': family,
         'observed_history': observed_history,
         'show_history': show_history,
