@@ -45,7 +45,7 @@ def company_workflow(admin_view, request, object_id):
     ordinary_ready = not any(blockers[f + '_missing'] for f in (
         'attribution', 'independence', 'classification'))
     rights_ready = blockers['copyright_missing'] == 0
-    needs_score_review = bool(summary['pending'])
+    needs_score_review = bool(blockers['pending'])
     current_snapshot = bool(
         public['release'] and public['release'].decision == 'published'
         and public['release'].approved_runs == proofs)
@@ -56,10 +56,14 @@ def company_workflow(admin_view, request, object_id):
         next_step = 'scores'
     elif not identity_ready:
         next_step = 'identity'
-    elif not ordinary_ready or not rights_ready:
-        next_step = 'sources'
     elif can_publish:
         next_step = 'release'
+    elif not ordinary_ready:
+        next_step = 'sources'
+    elif not rights_ready:
+        next_step = 'rights'
+    elif blockers['invalid_or_changed']:
+        next_step = 'invalid'
     else:
         next_step = 'complete'
     url = lambda name: reverse('admin:companies_company_' + name, args=[company.pk])
@@ -85,7 +89,7 @@ def company_workflow(admin_view, request, object_id):
         'sources_url': url('checkpoint_sources'),
         'release_url': url('checkpoint_release'),
         'map_review_url': url('review') + '#map-visibility',
-        'public_url': reverse('company-detail', args=[company.pk]) + '?tab=ai#dual-criteria',
+        'public_url': reverse('company-detail', args=[company.pk]),
     }
     response = TemplateResponse(
         request, 'admin/companies/company/workflow_v233.html', ctx)

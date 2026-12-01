@@ -187,7 +187,7 @@ def company_release(request, pk):
             'map_state': map_state,
             'map_review_url': reverse('admin:companies_company_review', args=[company.pk]) + '#map-visibility',
             'snapshot_matches': snapshot_matches,
-            'public_profile_url': reverse('company-detail', args=[company.pk]) + '?tab=ai#dual-criteria',
+            'public_profile_url': reverse('company-detail', args=[company.pk]),
             'rights_only': rights_only,
             'admin_mode': request.resolver_match.url_name == 'companies_company_checkpoint_release',
             'current': current, 'token': token,

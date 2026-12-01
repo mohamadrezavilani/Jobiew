@@ -337,3 +337,28 @@ class ProvenanceBulkV228Tests(TestCase):
         page = self.get()
         self.assertEqual(page.status_code, 403)
         self.assertFalse(ExperienceReviewEvent.objects.exists())
+
+
+    def test_rights_stage_is_separate_and_partial_release_is_actionable(self):
+        first = self.get()
+        self.assertEqual(self.post(self.form(first)).status_code, 302)
+        rights = self.get(self.url + '?stage=rights')
+        self.assertEqual(rights.context['stage'], 'rights')
+        self.assertEqual(rights.context['selected_ids'], set())
+        self.assertEqual(len(rights.context['rights_groups']), 1)
+        self.assertContains(rights, 'name="selected"', count=2)
+        self.assertNotContains(rights, ' checked')
+        self.assertNotContains(rights, 'name="action" value="standard"')
+        workflow = reverse('admin:companies_company_workflow', args=[self.company.pk])
+        self.assertEqual(self.get(workflow).context['next_step'], 'rights')
+        data = self.form(rights, action='rights', selected=[str(self.exp[0].pk)],
+                         doc='https://example.invalid/licence/one')
+        self.assertEqual(self.post(data).status_code, 302)
+        state = self.get(workflow)
+        self.assertEqual(state.context['next_step'], 'release')
+        self.assertEqual(state.context['blockers']['cleared'], 1)
+        release = self.get(self.release)
+        self.assertEqual(release.context['eligible_count'], 1)
+        self.assertContains(release, 'انتشار همین 1 پروندهٔ تأییدشده')
+        self.assertFalse(CriteriaCompanyReleaseEvent.objects.exists())
+        self.assertEqual(ExperienceReviewEvent.objects.filter(review_field='copyright').count(), 1)

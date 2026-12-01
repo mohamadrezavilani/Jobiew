@@ -1,51 +1,5 @@
-{% extends "admin/base_site.html" %}
-{% block content %}
-<main id="content-main" dir="rtl" style="max-width:1160px;line-height:1.8">
-  <header><h1>میز کار شرکت‌ها</h1>
-    <p>شرکت را انتخاب کنید؛ صفحهٔ بعد فقط اقدام ضروریِ باقی‌مانده را پیشنهاد می‌کند. تمام تأییدها و سوابق قبلی حفظ می‌شوند.</p>
-  </header>
-  <form method="get" action="" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0">
-    <label for="q">نام شرکت</label>
-    <input type="search" name="q" id="q" value="{{ q }}" maxlength="90" placeholder="جست‌وجوی شرکت">
-    <button type="submit" class="button">جست‌وجو</button>
-    {% if q %}<a href="{% url 'admin:companies_company_checkpoint_queue' %}">همهٔ شرکت‌ها</a>{% endif %}
-  </form>
-  <div class="module" style="overflow-x:auto">
-    <table>
-      <thead><tr><th>شرکت</th><th>پرونده‌های GPT-6</th><th>انتشار</th><th>ادامهٔ کار</th></tr></thead>
-      <tbody>{% for item in page %}
-        <tr>
-          <th scope="row">{{ item.experience__company__display_name }}</th>
-          <td>
-            <strong>{% if item.pending %}{{ item.pending }} در انتظار بازبینی{% else %}بازبینی جدیدی در صف نیست{% endif %}</strong>
-            <small>از {{ item.total }} پرونده · {{ item.approved }} تأییدشده · {{ item.no_evidence }} فاقد شاهد کافی</small>
-          </td>
-          <td>
-            <strong>{{ item.release_status }}</strong>
-            {% if item.released_count %}<small>{{ item.released_count }} پرونده در آخرین تصمیم انتشار</small>{% endif %}
-            {% if item.released_at %}<small>{{ item.released_at|date:"Y/m/d H:i" }}</small>{% endif %}
-          </td>
-          <td>
-            <a class="button default" href="{% url 'admin:companies_company_workflow' item.experience__company_id %}">ادامهٔ کار</a>
-            <details style="margin-top:7px">
-              <summary style="cursor:pointer">دسترسی مستقیم به مراحل</summary>
-              <a href="{% url 'admin:companies_company_experiences' item.experience__company_id %}">نظرها</a> ·
-              <a href="{% url 'admin:companies_company_checkpoint_bulk' item.experience__company_id %}">تأیید GPT-6</a> ·
-              <a href="{% url 'admin:companies_company_checkpoint_sources' item.experience__company_id %}">مدارک</a> ·
-              <a href="{% url 'admin:companies_company_checkpoint_release' item.experience__company_id %}">انتشار</a>
-            </details>
-          </td>
-        </tr>
-      {% empty %}<tr><td colspan="4">شرکتی با این جست‌وجو پیدا نشد.</td></tr>{% endfor %}</tbody>
-    </table>
-  </div>
-  {% if page.paginator.num_pages > 1 %}
-    <nav style="display:flex;gap:12px;margin-top:14px" aria-label="صفحه‌بندی">
-      <span>صفحهٔ {{ page.number }} از {{ page.paginator.num_pages }}</span>
-      {% if page.has_previous %}<a href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">قبلی</a>{% endif %}
-      {% if page.has_next %}<a href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">بعدی</a>{% endif %}
-    </nav>
-  {% endif %}
-  <p><a href="{% url 'admin:index' %}">بازگشت به خانهٔ مدیریت</a></p>
-</main>
-{% endblock %}
+{% extends "admin/base_site.html" %}{% block content %}
+<main class="jw-admin" dir="rtl"><header class="jw-hero"><a href="{% url 'admin:index' %}">مدیریت جابیو</a><h1>میز کار شرکت‌ها</h1><p>شرکت را انتخاب کن. مراحل انجام‌شده محفوظ‌اند.</p></header>
+<form class="jw-card jw-search" method="get"><label for="q">جست‌وجوی شرکت</label><input id="q" name="q" type="search" maxlength="90" value="{{ q }}" placeholder="نام شرکت"><button class="jw-btn primary">جست‌وجو</button>{% if q %}<a href="{% url 'admin:companies_company_checkpoint_queue' %}">پاک کردن</a>{% endif %}</form>
+<div class="jw-grid two">{% for item in page %}<article class="jw-card jw-company"><h2>{{ item.experience__company__display_name }}</h2><span class="jw-chip">{{ item.release_status }}</span><div class="jw-grid three"><div><strong>{{ item.total }}</strong><small>تحلیل</small></div><div><strong>{{ item.pending }}</strong><small>منتظر بازبینی</small></div><div><strong>{{ item.approved }}</strong><small>نمره‌دار تأییدشده</small></div></div>{% if item.released_count %}<p>{{ item.released_count }} پرونده در تصمیم انتشار ثبت شده‌اند؛ وضعیت زنده را در میز کار ببین.</p>{% endif %}<a class="jw-btn primary" href="{% url 'admin:companies_company_workflow' item.experience__company_id %}">ادامهٔ کار</a><details><summary>دسترسی مستقیم</summary><p><a href="{% url 'admin:companies_company_experiences' item.experience__company_id %}">نظرها و Claude</a> · <a href="{% url 'admin:companies_company_checkpoint_bulk' item.experience__company_id %}">بازبینی نمره‌ها</a> · <a href="{% url 'admin:companies_company_checkpoint_release' item.experience__company_id %}">انتشار</a></p></details></article>{% empty %}<section class="jw-card">شرکتی با تحلیل GPT-6 پیدا نشد. <a href="{% url 'admin:companies_company_changelist' %}">فهرست کامل شرکت‌ها</a></section>{% endfor %}</div>
+{% if page.paginator.num_pages > 1 %}<nav class="jw-card jw-actions" aria-label="صفحه‌بندی">{% if page.has_previous %}<a href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">قبلی</a>{% endif %}<span>صفحهٔ {{ page.number }} از {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">بعدی</a>{% endif %}</nav>{% endif %}</main>{% endblock %}

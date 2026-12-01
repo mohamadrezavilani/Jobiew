@@ -147,7 +147,11 @@ class AdminCheckpointWorkflowV225Tests(TestCase):
     def test_publication_form_is_admin_linked_but_fails_closed_without_rights(self):
         page = self.get(self.release)
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'name="csrfmiddlewaretoken"')
+        # Blocked releases have no misleading active form. The cookie and
+        # direct forged POST still exercise the unchanged server guard.
+        self.assertNotContains(page, 'name="action" value="published"')
+        self.assertIn('csrftoken', self.client.cookies)
+        self.assertContains(page, 'انتشار هنوز آماده نیست')
         self.assertContains(page, 'فهرست شرکت‌ها')
         self.assertEqual(page['Referrer-Policy'], 'same-origin')
         form = {

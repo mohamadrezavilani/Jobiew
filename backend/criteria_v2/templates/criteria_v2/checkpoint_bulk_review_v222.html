@@ -1,9 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% block title %}بازبینی گروهی امتیازهای شرکت | جابیو{% endblock %}
-{% block extrastyle %}{{ block.super }}<style>
-#content-main{font-size:15px;line-height:1.95;max-width:1200px;margin:0 auto;direction:rtl}a{color:#115d91}h1{font-size:1.5rem}h2{font-size:1.1rem}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:11px;border-bottom:1px solid #dae1e8;text-align:right;vertical-align:top}th{background:#eaf0f8}.notice{background:#fff4e2;border-right:5px solid #b76c19;padding:16px;margin:15px 0}.ok{color:#116646}.bad{color:#9a303c}form{background:white;padding:20px;margin:25px 0;border:1px solid #d4dfe8;border-radius:12px}textarea{width:100%;box-sizing:border-box;font:inherit}button{background:#115a6b;color:white;border:0;border-radius:8px;font:inherit;font-weight:bold;padding:10px 20px}button:disabled{opacity:.5;cursor:not-allowed}label{display:block;margin:13px 0}p{overflow-wrap:anywhere}main{max-width:100%}
-</style>{% endblock %}
-{% block content %}<main id="content-main">
+{% block extrastyle %}{{ block.super }}{% endblock %}
+{% block content %}<main id="content-main" class="jw-admin" dir="rtl">
 <p>{% if admin_mode %}
 <a href="{% url 'admin:companies_company_checkpoint_queue' %}">فهرست شرکت‌ها</a>
 · <a href="{% url 'admin:companies_company_change' company.pk %}">جزئیات شرکت</a>
@@ -12,10 +10,10 @@
 <a href="{% url 'dual-checkpoint-company-v218' company.pk %}">پیش‌نمایش شرکت</a>
 · <a href="{% url 'dual-checkpoint-dashboard-v218' %}">تمام شرکت‌ها</a>
 {% endif %}</p>
-<h1>بازبینی گروهی امتیازهای خصوصی: {{ company.display_name }}</h1>
-<div class="notice"><strong>تأیید گروهی فقط دربارهٔ داوری شواهد شش‌معیاری است.</strong> قبل از ثبت باید محتوای هر تجربه و شواهد آن را واقعاً بررسی کنید. این کار به معنی تأیید هویت شرکت، مجوز حقوقی منبع، استقلال روایت یا انتشار نمره‌ها نیست. محورهای بدون شواهد با null/abstain باقی می‌مانند. هر پرونده یک رویداد حسابرسی مستقل دارد.</div>
-{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-<section aria-label="وضعیت ذخیره‌شدهٔ بازبینی‌ها">
+<header class="jw-hero"><span class="jw-kicker">بازبینی شش‌معیاری</span><h1>{{ company.display_name }}</h1><p>بازبینی گروهی امتیازهای خصوصی</p>{% if admin_mode %}<a class="jw-btn" href="{% url 'admin:companies_company_workflow' company.pk %}">بازگشت به میز کار</a>{% endif %}</header>
+<div class="jw-card jw-primary"><strong>تأیید گروهی فقط دربارهٔ داوری شواهد شش‌معیاری است.</strong> قبل از ثبت باید محتوای هر تجربه و شواهد آن را واقعاً بررسی کنید. این کار به معنی تأیید هویت شرکت، مجوز حقوقی منبع، استقلال روایت یا انتشار نمره‌ها نیست. محورهای بدون شواهد با null/abstain باقی می‌مانند. هر پرونده یک رویداد حسابرسی مستقل دارد.</div>
+
+<section class="jw-card" aria-label="وضعیت ذخیره‌شدهٔ بازبینی‌ها">
 <h2>وضعیت ثبت‌شدهٔ این شرکت</h2>
 <p><strong>{{ reviewed_count }} پروندهٔ بازبینی‌شده</strong>
 ({{ approved_count }} دارای نمره، {{ no_numeric_count }} بدون شاهد عددی).
@@ -31,19 +29,20 @@
 <p><strong>بازبینی شش‌معیاریِ پرونده‌های موجود تکمیل شده است؛ نیازی به تأیید مجدد نیست.</strong></p>
 {% endif %}
 </section>
-<p>پرونده‌های بررسی‌نشدهٔ این شرکت: <strong>{{ total_count }}</strong> · قابل‌ثبت پس از بازبینی انسانی: <strong>{{ ready_count }}</strong> · سقف عملیاتی یک درخواست: {{ cap }}</p>
-<table><thead><tr><th>انتخاب</th><th>شناسه تجربه</th><th>نوع</th><th>محور نمره‌دار</th><th>وضعیت ساختاری</th><th>مجوز / انتساب / استقلال</th><th>جزئیات و شواهد</th></tr></thead><tbody>
-{% for item in rows %}<tr><td>{% if not item.reason %}<input type="checkbox" name="selected" value="{{ item.run.pk }}" form="bulk-approve-v223" checked aria-label="انتخاب تجربهٔ {{ item.run.experience_id }}">{% else %}—{% endif %}</td><td>{{ item.run.experience_id }}</td><td>{{ item.run.experience.source_kind }}</td><td>{{ item.numeric }} از ۶</td><td>{% if item.reason %}<span class="bad">{{ item.reason }}</span>{% else %}<span class="ok">قابل داوری خصوصی</span>{% endif %}</td><td>{% if item.rights_ready %}مجوز بررسی‌شده{% else %}مجوز نامعلوم{% endif %} · {% if item.attribution_ready %}انتساب تأییدشده{% else %}انتساب تأییدنشده{% endif %} · {% if item.independence_ready %}مستقل تأییدشده{% else %}استقلال نامعلوم{% endif %}</td><td><a href="{% url 'dual-checkpoint-detail-v218' item.run.pk %}">دیدن متن و شش شاهد</a></td></tr>
+{% if focus_unavailable %}<section class="jw-card jw-warn" role="status"><h2>این پرونده دیگر در صف بازبینی نیست</h2><p>ممکن است قبلاً بررسی شده باشد. هیچ پروندهٔ دیگری به‌جای آن انتخاب نشده است.</p><a class="jw-btn" href="{% url 'admin:companies_company_workflow' company.pk %}">میز کار شرکت</a></section>{% endif %}<p>پرونده‌های بررسی‌نشدهٔ این شرکت: <strong>{{ total_count }}</strong> · قابل‌ثبت پس از بازبینی انسانی: <strong>{{ ready_count }}</strong> · سقف عملیاتی یک درخواست: {{ cap }}</p>
+{% if focus_row %}<section class="jw-card"><h2>بررسی همین تجربه</h2><p><a href="{% url 'admin:companies_company_checkpoint_bulk' company.pk %}">بازگشت به همهٔ پرونده‌های بررسی‌نشده</a></p>{% if not focus_row.reason %}<h3>متن تجربه</h3><div>{{ focus_story|linebreaks }}</div>{% for row in focus_axes %}<div class="jw-card"><h3>{{ row.definition.label }}</h3><p>نمره: {% if row.item.score != None %}{{ row.item.score }} از ۱۰{% else %}بدون شاهد عددی{% endif %}</p>{% for quote in row.item.evidence %}<blockquote>{{ quote }}</blockquote>{% endfor %}<p>{{ row.item.explanation }}</p></div>{% endfor %}{% endif %}</section>{% endif %}
+<div class="jw-table"><table><thead><tr><th>انتخاب</th><th>شناسه تجربه</th><th>نوع</th><th>محور نمره‌دار</th><th>وضعیت ساختاری</th><th>مجوز / انتساب / استقلال</th><th>جزئیات و شواهد</th></tr></thead><tbody>
+{% for item in display_rows %}<tr><td>{% if not item.reason %}<input type="checkbox" name="selected" value="{{ item.run.pk }}" form="bulk-approve-v223" checked aria-label="انتخاب تجربهٔ {{ item.run.experience_id }}">{% else %}—{% endif %}</td><td>{{ item.run.experience_id }}</td><td>{{ item.run.experience.source_kind }}</td><td>{{ item.numeric }} از ۶</td><td>{% if item.reason %}<span class="bad">{{ item.reason }}</span>{% else %}<span class="ok">قابل داوری خصوصی</span>{% endif %}</td><td>{% if item.rights_ready %}مجوز بررسی‌شده{% else %}مجوز نامعلوم{% endif %} · {% if item.attribution_ready %}انتساب تأییدشده{% else %}انتساب تأییدنشده{% endif %} · {% if item.independence_ready %}مستقل تأییدشده{% else %}استقلال نامعلوم{% endif %}</td><td>{% if admin_mode %}<a href="{% url 'admin:companies_company_experience_detail' company.pk item.run.experience_id %}" target="_blank" rel="noopener">دیدن متن، شش معیار و Claude</a>{% else %}<a href="{% url 'dual-checkpoint-detail-v218' item.run.pk %}">دیدن متن و شش شاهد</a>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="7">پروندهٔ جدیدی برای تأیید گروهی وجود ندارد.</td></tr>{% endfor %}
-</tbody></table>
-{% if ready_count and can_approve %}
-<form method="post" action="" id="bulk-approve-v223">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ token }}"><input type="hidden" name="ready_count" value="{{ ready_count }}">
-<h2>ثبت تصمیم شش‌معیاری برای پرونده‌های انتخاب‌شده (حداکثر {{ ready_count }} مورد)</h2>
+</tbody></table></div>
+{% if display_ready_count and can_approve %}
+<form class="jw-card" method="post" action="" id="bulk-approve-v223">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ token }}"><input type="hidden" name="ready_count" value="{{ ready_count }}">
+{% if focus_row %}<input type="hidden" name="focus" value="{{ focus_row.run.pk }}">{% endif %}{% if admin_mode %}<input type="hidden" name="return_to" value="workflow">{% endif %}<h2>ثبت تصمیم شش‌معیاری برای پرونده‌های انتخاب‌شده (حداکثر {{ display_ready_count }} مورد)</h2>
 <p>همهٔ موارد واجدشرایط ابتدا انتخاب شده‌اند؛ مواردی را که هنوز بررسی نکرده‌اید یا با آن‌ها موافق نیستید از حالت انتخاب خارج کنید. موارد انتخاب‌نشده بدون تغییر باقی می‌مانند.</p>
 <label><input type="checkbox" name="confirm_reviewed" value="yes" required> متن روایت‌ها و شواهد شش‌محوری همهٔ پرونده‌های انتخاب‌شده را واقعاً بررسی کرده‌ام و به تصمیم هر محور متعهدم.</label>
 <label><input type="checkbox" name="confirm_private" value="yes" required> می‌دانم این اقدام انتشار عمومی یا تأیید حق استفاده از منبع نیست و تنها تصمیم خصوصی ثبت می‌کند.</label>
 <label for="review-note">توضیح بازبین (حداقل ۲۰ نویسه)</label><textarea id="review-note" name="note" rows="4" minlength="20" maxlength="1200" required placeholder="چرا پس از بررسی شواهد، این پیشنهادها را تأیید می‌کنید؟"></textarea>
 <p>اگر حتی یک امتیاز نیاز به رد/تغییر دارد، آن شرکت را به‌صورت یک‌جا تأیید نکنید و پرونده‌ها را برای بازبینی اختصاصی نگه دارید.</p>
-<button type="submit">ثبت گروهی تصمیم‌ها فقط در پنل خصوصی</button></form>
+<button class="jw-btn primary" type="submit">{% if focus_row %}تأیید همین تجربه و ادامهٔ کار{% else %}ثبت گروهی تصمیم‌ها فقط در پنل خصوصی{% endif %}</button></form>
 {% elif not can_approve %}<p>مجوز ثبت تصمیم ندارید. از مدیر سیستم دسترسی مخصوص بازبینی درخواست کنید.</p>{% endif %}
 </main>{% endblock %}

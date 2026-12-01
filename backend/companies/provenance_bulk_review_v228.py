@@ -195,11 +195,27 @@ def provenance_review(admin_view, request, object_id):
             for row in rows if row['eligible'])
         rights_remaining = sum(
             'copyright' in row['gaps'] for row in rows if row['eligible'])
+        stage = ('rights' if request.POST.get('action') == 'rights' else
+                 'standard' if request.method == 'POST' else
+                 request.GET['stage'] if request.GET.get('stage') in ('standard', 'rights') else
+                 'rights' if not normal_remaining else 'standard')
+        if request.method == 'GET' and stage == 'rights':
+            selected_ids = set()
+        normal_rows = [row for row in rows if any(g in STANDARD_SCOPES['standard'] for g in row['gaps'])]
+        grouped = {}
+        for row in rows:
+            if row['eligible'] and 'copyright' in row['gaps']:
+                grouped.setdefault(row['exp'].source_site, []).append(row)
+        rights_groups = [{'site': site or 'منبع بدون نام ثبت‌شده', 'rows': items, 'count': len(items),
+                          'document_value': request.POST.get('rights_document_url', '')
+                          if request.method == 'POST' and any(row['exp'].pk in selected_ids for row in items) else ''}
+                         for site, items in sorted(grouped.items())]
         public_state = company_publication_state(company)
         ctx = {
             **admin_view.admin_site.each_context(request),
             'title': 'بررسی گروهی مدارک: ' + company.display_name,
             'company': company, 'rows': rows, 'snapshot': snapshot,
+            'stage': stage, 'normal_rows': normal_rows, 'rights_groups': rights_groups,
             'opts': admin_view.model._meta,
             'release_url': reverse(
                 'admin:companies_company_checkpoint_release', args=[company.pk]),
@@ -330,6 +346,8 @@ def provenance_review(admin_view, request, object_id):
                 'admin:companies_company_checkpoint_release',
                 object_id=company.pk)
     messages.success(
-        request, f'{created} رویداد بررسی برای {len(selected_rows)} تجربه ثبت شد. '
-        'هیچ نمره یا متنی خودکار منتشر نشده است.')
+        request, (f'مجوز منبع برای {created} تجربه ثبت شد. اکنون وضعیت آمادگی انتشار را ببین.'
+         if action == 'rights' else
+         f'بررسی‌های عادی {len(selected_rows)} تجربه ثبت شد ({created} تصمیم). '
+         'مرحلهٔ حقوق منبع و انتشار جداست.'))
     return redirect('admin:companies_company_checkpoint_release', object_id=company.pk)

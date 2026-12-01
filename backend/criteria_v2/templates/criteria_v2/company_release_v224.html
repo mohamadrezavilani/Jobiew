@@ -1,164 +1,27 @@
-{% extends "admin/base_site.html" %}
-{% block title %}انتشار کنترل‌شدهٔ شرکت | جابیو{% endblock %}
-{% block extrastyle %}{{ block.super }}
-<style>
-#content-main{font-size:15px;line-height:1.9;max-width:980px;margin:0 auto;direction:rtl}
-a{color:#075e9a}section{border:1px solid #dae2e8;padding:18px;border-radius:12px;margin:18px 0}
-label{display:block;margin:12px 0}textarea{width:100%;max-width:100%;min-height:100px}
-button{font:inherit;padding:9px 20px;cursor:pointer}
-.notice{background:#fff2db;border-right:5px solid #ad680e;padding:15px}
-table{width:100%;border-collapse:collapse}td,th{text-align:right;border-bottom:1px solid #dae2e8;padding:8px}
-</style>{% endblock %}
-{% block content %}<div id="content-main">
-{% if admin_mode %}
-<a href="{% url 'admin:companies_company_checkpoint_queue' %}">فهرست شرکت‌ها</a>
-· <a href="{% url 'admin:companies_company_checkpoint_bulk' company.pk %}">بازبینی گروهی نمره‌ها</a>
-{% else %}
-<a href="{% url 'dual-checkpoint-company-v218' company.pk %}">بازگشت به پروندهٔ شرکت</a>
-{% endif %}
-<h1>انتشار امتیازهای تأییدشده: {{ company.display_name }}</h1>
-<div class="notice">انتشار شرکت با تأیید گروهی نمره‌ها فرق دارد. فقط پرونده‌هایی که شش معیارشان بازبینی شده و مجوز انتشار، انتساب، استقلال و دسته‌بندی آن‌ها جداگانه با سند ثبت شده، قابل انتشار هستند. متن خام نظرها در این مرحله عمومی نمی‌شود.</div>
-{% for message in messages %}<p>{{ message }}</p>{% endfor %}
-<section id="publication-state" aria-labelledby="publication-state-title">
-<h2 id="publication-state-title">وضعیت ثبت‌شدهٔ انتشار (پس از ورود مجدد نیز حفظ می‌شود)</h2>
-{% if public_state.is_published %}
-<p><strong>تصمیم انتشار ثبت شده است.</strong>
-این یک وضعیت دائمی در تاریخچهٔ حسابرسی است، نه پیامی که فقط یک‌بار بعد از ثبت نمایش داده شود.</p>
-{% elif current and current.decision == 'held' %}
-<p><strong>انتشار این شرکت با تصمیم مدیر متوقف شده است.</strong></p>
-{% else %}
-<p><strong>برای این شرکت هنوز تصمیم انتشار ثبت نشده است.</strong></p>
-{% endif %}
-<table>
-<tr><th>آخرین تصمیم مدیر</th><td>{% if current %}{{ current.get_decision_display }}{% else %}ثبت نشده{% endif %}</td></tr>
-{% if current %}
-<tr><th>تاریخ و ساعت ثبت</th><td>{{ current.created_at|date:"Y/m/d H:i" }}</td></tr>
-<tr><th>ثبت‌کننده</th><td>{{ current.reviewer.get_username }}</td></tr>
-{% endif %}
-<tr><th>تعداد پرونده‌های ثبت‌شده در آخرین انتشار</th><td>{{ public_state.recorded_count }}</td></tr>
-<tr><th>تعداد تجربه‌های دارای امتیازِ قابل نمایش همین حالا</th><td><strong>{{ public_state.visible_experiences }}</strong></td></tr>
-<tr><th>آیا امتیازها واقعاً در پروفایل عمومی قابل نمایش‌اند؟</th><td>{% if public_state.visible_now %}<strong>بله</strong>{% else %}<strong>خیر</strong>{% endif %}</td></tr>
-</table>
-<p role="status"><strong>{{ public_state.reason }}</strong></p>
-{% if public_state.visible_now %}
-<p><a class="button" href="{{ public_profile_url }}">مشاهدهٔ امتیازهای واقعی در پروفایل عمومی این شرکت</a></p>
-<p>در صفحهٔ نخست نیز فقط همان امتیازهای معتبر و منتشرشده، برای نوع تجربهٔ انتخاب‌شده نمایش داده می‌شوند.</p>
-{% elif public_state.is_published and public_state.flags_enabled %}
-<p>اگر تصمیم ثبت شده اما تعداد قابل نمایش صفر است، ممکن است داده‌های منبع، رسیدهای شش‌معیاری یا شرایط بازبینی بعداً تغییر کرده باشند. نمایش عمومی از گیت‌های زنده تبعیت می‌کند؛ تکرار دکمهٔ انتشار راه‌حل نیست.</p>
-{% endif %}
-</section>
-<section id="map-visibility-note">
-<h2>وضعیت مستقل نمایش مکان این شرکت روی نقشه</h2>
-<p>{% if map_state.visible %}<strong>پین شرکت در خروجی نقشهٔ عمومی موجود است.</strong>
-{% else %}<strong>پین شرکت هنوز در خروجی نقشهٔ عمومی موجود نیست.</strong>{% endif %}
-تأیید و انتشار امتیازهای ۶+۶ به‌تنهایی مکان دفتر را تأیید نمی‌کند.</p>
-{% if map_state.missing %}
-<p>شرط‌های ناقص:</p>
-<ul>{% for gate in map_state.missing %}<li>{{ gate.label }} — {{ gate.details }}</li>{% endfor %}</ul>
-{% endif %}
-<p><a class="button" href="{{ map_review_url }}">دیدن وضعیت دقیق و تکمیل تأیید مکان</a></p>
-</section>
-<section>
-<h2>وضعیت شرکت و امتیازها</h2>
-<table>
-<tr><th>نمره‌های قابل انتشار با مدارک کامل</th><td><strong>{{ eligible_count }}</strong></td></tr>
-<tr><th>بازبینی انسانی انجام‌شده</th><td>{{ stats.human_reviewed }}</td></tr>
-<tr><th>در انتظار تأیید امتیاز</th><td>{{ stats.pending }}</td></tr>
-<tr><th>فاقد نمرهٔ عددی (abstain)</th><td>{{ stats.no_numeric }}</td></tr>
-<tr><th>فاقد دست‌کم یکی از شرایط انتشار</th><td>{{ stats.blocked_provenance }}</td></tr>
-<tr><th>نامعتبر یا تغییرکرده</th><td>{{ stats.invalid_or_changed }}</td></tr>
-<tr><th>آخرین تصمیم انتشار</th><td>{% if current %}{{ current.get_decision_display }}{% else %}هنوز تصمیمی ثبت نشده{% endif %}</td></tr>
-<tr><th>گیت‌های نمایش در سایت</th><td>{% if public_enabled %}فعال{% else %}غیرفعال؛ حتی پس از ثبت تصمیم، امتیاز عمومی نمی‌شود{% endif %}</td></tr>
-</table>
-</section>
-<section id="release-blockers">
-<h2>{% if snapshot_matches and public_state.visible_now %}بررسی وضعیت و شرایط انتشار{% elif snapshot_matches %}بررسی موانع نمایش امتیازهای ثبت‌شده{% else %}چرا همهٔ امتیازها هنوز قابل انتشار نیستند؟{% endif %}</h2>
-<p>موارد زیر <strong>مستقل از هم</strong> شمرده شده‌اند؛ ممکن است یک تجربه هم‌زمان چند مدرک کم داشته باشد. تأیید ۶ معیار با مجوز استفاده از منبع یکسان نیست.</p>
-{% if stats.company_identity_missing or stats.company_tech_missing %}
-<div class="notice" role="status">
-<h3>قدم ۱: تأیید خود شرکت</h3>
-<p>
-هویت شرکت: {% if stats.company_identity_missing %}<strong>هنوز تأیید نشده</strong>{% else %}تأییدشده{% endif %}
-· فعالیت فناوری: {% if stats.company_tech_missing %}<strong>هنوز تأیید نشده</strong>{% else %}تأییدشده{% endif %}
-</p>
-<p>برای انتشار نمره‌ها تأیید تهران و موقعیت دفتر لازم نیست. در صفحهٔ کوتاه زیر، لینک مدرک پیشنهاد می‌شود و نیازی به نوشتن توضیح تکراری نیست.</p>
-<p><a class="button" href="{% url 'admin:companies_company_checkpoint_verify' company.pk %}"><strong>بررسی و تأیید آسان شرکت</strong></a></p>
-</div>
-{% else %}
-<p><strong>هویت و حوزهٔ فناوری شرکت تأیید شده‌اند.</strong>
-<a href="{% url 'admin:companies_company_checkpoint_verify' company.pk %}">مشاهدهٔ تأییدهای شرکت</a></p>
-{% endif %}
-{% if stats.copyright_missing or stats.attribution_missing or stats.independence_missing or stats.classification_missing %}
-<div class="notice" role="status">
-{% if rights_only %}
-<h3>تمام بررسی‌های عادی انجام شده است؛ فقط مدرک حقوق منبع باقی مانده</h3>
-<p><strong>۳ بررسی برای تجربه‌های نمره‌دار کامل است: دسته‌بندی، انتساب و استقلال.</strong>
-هیچ نیازی به تکرار آن‌ها نیست. مانع فعلی {{ stats.copyright_missing }} پرونده، صرفاً
-ثبت مدرک معتبر دربارهٔ حق استفاده از محتوای منبع برای انتشار امتیازهاست.</p>
-<p><a class="button" href="{% url 'admin:companies_company_checkpoint_sources' company.pk %}"><strong>بررسی و ثبت سند مجوز منبع</strong></a></p>
-<p>اگر سند واقعی مجوز نداری، این مرحله را نمی‌توان با تأیید دوبارهٔ نمره‌ها یا گزینهٔ پیش‌فرض تکمیل کرد.
-امتیازها خصوصی می‌مانند و هیچ داده‌ای از بین نرفته است.</p>
-{% else %}
-<h3>قدم ۲: مدارک تجربه‌ها و نظرات</h3>
-<p><a class="button" href="{% url 'admin:companies_company_checkpoint_sources' company.pk %}"><strong>بررسی گروهی مدارک و دسته‌بندی این شرکت</strong></a></p>
-<p>به‌جای چندین فرم مجزا، تجربه‌های واقعاً بررسی‌شده را انتخاب کن و تأییدهای مستقل را با یک یادداشت ثبت کن. مجوز منبع فقط با سند جداگانه پذیرفته می‌شود.</p>
-{% endif %}
-<p>از میان پرونده‌های تأییدشده و نمره‌دار، تعداد مواردی که این تأییدهای مستقل را ندارند:</p>
-<table>
-<tr><th>مجوز واقعی استفاده و انتشار منبع</th><td><strong>{{ stats.copyright_missing }}</strong></td></tr>
-<tr><th>انتساب درست تجربه به این شرکت</th><td><strong>{{ stats.attribution_missing }}</strong></td></tr>
-<tr><th>غیرتکراری و مستقل بودن تجربه</th><td><strong>{{ stats.independence_missing }}</strong></td></tr>
-<tr><th>تأیید نوع تجربه (کاری یا مصاحبه)</th><td><strong>{{ stats.classification_missing }}</strong></td></tr>
-</table>
-<p>لینک منبع به‌تنهایی مجوز بازنشر نیست. فقط برای تجربه‌هایی که واقعاً مدرک دارند، در پنل رویداد بررسی ثبت کن.</p>
-{% if not rights_only %}
-<p><a class="button" href="{% url 'admin:companies_company_experiences' company.pk %}">دیدن تجربه‌های این شرکت و مدارکشان</a>
-&nbsp; <a href="{% url 'dual-criteria-review-queue' %}">صف تأیید نوع تجربه‌ها</a></p>
-{% endif %}
-{% if stats.source_examples %}
-<details>
-<summary>نمایش نمونهٔ پرونده‌های دارای مدارک ناقص</summary>
-<table>
-<thead><tr><th>شناسه</th><th>مانع‌ها</th><th>مسیر بررسی</th></tr></thead>
-<tbody>
-{% for item in stats.source_examples %}
-<tr>
-<td>{{ item.experience_id }}</td>
-<td>{% for gap in item.gaps %}{{ gap }}{% if not forloop.last %}، {% endif %}{% endfor %}</td>
-<td>
-<a href="{% url 'admin:companies_company_experience_detail' company.pk item.experience_id %}">مشاهدهٔ تجربه</a>
-· <a href="{% url 'admin:experiences_experiencereviewevent_add' %}?experience={{ item.experience_id }}">ثبت رویداد بررسی منبع</a>
-</td></tr>
-{% endfor %}
-</tbody></table>
-</details>
-{% endif %}
-</div>
-{% else %}
-<p>برای پرونده‌های نمره‌دار، نقصی در تأییدهای چهارگانهٔ منبع و دسته‌بندی گزارش نشده است.</p>
-{% endif %}
-{% if stats.no_numeric %}
-<p>{{ stats.no_numeric }} پرونده بدون شاهد عددی هستند؛ با تأیید شرکت هم نمره‌ای برای انتشار نخواهند داشت.</p>
-{% endif %}
-{% if snapshot_matches %}
-<p><strong>انتشار همین {{ eligible_count }} پرونده قبلاً ثبت شده است.</strong> نیازی به تأیید مجدد نیست. برای تغییر تصمیم از «توقف انتشار» استفاده کن.</p>
-{% elif eligible_count %}
-<p><strong>{{ eligible_count }} پرونده آمادهٔ تصمیم انتشار جدید هستند.</strong> در صورت وجود موارد تازه، انتشار قبلی خودکار آن‌ها را شامل نمی‌شود.</p>
-{% else %}
-<p><strong>هنوز هیچ پرونده‌ای مجاز به انتشار نیست.</strong> دکمهٔ انتشار تا تکمیل مدارک غیرفعال خواهد ماند.</p>
-{% endif %}
-</section>
-<section><h2>ثبت تصمیم انتشار شرکت</h2>
-<form method="post" action="">{% csrf_token %}
-<input type="hidden" name="snapshot" value="{{ token }}">
-<label>یادداشت و دلیل تصمیم
-<textarea name="note" minlength="20" maxlength="1200" required></textarea></label>
-<label><input type="checkbox" name="confirm_rights" value="yes">
-بررسی کرده‌ام که برای همهٔ پرونده‌های قابل انتشار، مجوز و مدارک معتبر به‌صورت جداگانه ثبت شده است.</label>
-<label><input type="checkbox" name="confirm_public" value="yes" required>
-می‌دانم این اقدام می‌تواند نمره‌های تأییدشدهٔ شرکت را در سایت عمومی نمایان کند؛ متن کامل تجربه‌ها جداگانه مجوز می‌خواهد.</label>
-<button name="action" value="published" type="submit" {% if not eligible_count or snapshot_matches %}disabled{% endif %}>{% if snapshot_matches %}این {{ eligible_count }} پرونده قبلاً منتشر شده‌اند{% else %}انتشار همین {{ eligible_count }} پروندهٔ تأییدشده{% endif %}</button>
-<button name="action" value="held" type="submit">توقف نمایش امتیازهای شرکت</button>
-</form>
-<p>تجربه‌های تازه در checkpointهای بعدی خودکار منتشر نمی‌شوند و باید مجدداً بررسی و به انتشار اضافه شوند.</p>
-</section></div>{% endblock %}
+{% extends "admin/base_site.html" %}{% block title %}انتشار امتیازها | جابیو{% endblock %}{% block content %}
+<main class="jw-admin" dir="rtl">
+<header class="jw-hero">{% if admin_mode %}<a href="{% url 'admin:companies_company_workflow' company.pk %}">میز کار شرکت</a> · <a href="{% url 'admin:companies_company_checkpoint_queue' %}" >فهرست شرکت‌ها</a>{% else %}<a href="{% url 'dual-checkpoint-company-v218' company.pk %}">پروندهٔ شرکت</a>{% endif %}<span class="jw-kicker">تصمیم انتشار</span><h1>{{ company.display_name }}</h1></header>
+<div class="jw-grid four jw-metrics"><div class="jw-card"><strong>{{ stats.human_reviewed }}</strong><small>بازبینی انسانی</small></div><div class="jw-card"><strong>{{ eligible_count }}</strong><small>آمادهٔ انتشار</small></div><div class="jw-card"><strong>{{ public_state.visible_experiences }}</strong><small>در سایت</small></div><div class="jw-card"><strong>{{ stats.no_numeric }}</strong><small>بدون شاهد عددی</small></div></div>
+<section id="publication-state" class="jw-card jw-primary"><span class="jw-kicker">وضعیت واقعی</span>
+{% if eligible_count and not snapshot_matches %}<h2>{{ eligible_count }} پرونده آمادهٔ انتشار است</h2><p>موارد ناقص و بدون شاهد عددی منتشر نمی‌شوند.</p><a class="jw-btn primary" href="#publish-form">رفتن به ثبت انتشار</a>{% if public_state.visible_now %}<p><a href="{{ public_profile_url }}" target="_blank" rel="noopener noreferrer">مشاهدهٔ امتیازهای واقعی فعلی در سایت</a></p>{% endif %}
+{% elif public_state.visible_now %}<h2>امتیازهای شرکت در سایت دیده می‌شوند</h2><p>{{ public_state.visible_experiences }} تجربهٔ مؤثر در امتیاز عمومی.</p><a class="jw-btn primary" href="{{ public_profile_url }}" target="_blank" rel="noopener noreferrer">مشاهدهٔ امتیازهای واقعی در سایت</a>
+{% elif rights_only %}<h2>فقط مدرک حقوق منبع باقی مانده</h2><p>{{ stats.copyright_missing }} پرونده نمره‌دار بررسی شده‌اند، اما هنوز سند حق استفاده ندارند. نیازی به تکرار تأیید نمره‌ها یا اصالت تجربه‌ها نیست.</p><a class="jw-btn primary" href="{% url 'admin:companies_company_checkpoint_sources' company.pk %}?stage=rights">بررسی و ثبت سند مجوز منبع</a>
+{% elif stats.company_identity_missing or stats.company_tech_missing %}<h2>تأیید خود شرکت ناقص است</h2><a class="jw-btn primary" href="{% url 'admin:companies_company_checkpoint_verify' company.pk %}">بررسی و تأیید آسان شرکت</a>
+{% elif stats.pending %}<h2>{{ stats.pending }} پرونده در انتظار بازبینی نمره است</h2><a class="jw-btn primary" href="{% url 'admin:companies_company_checkpoint_bulk' company.pk %}">بازبینی نمره‌ها</a>
+{% elif stats.attribution_missing or stats.independence_missing or stats.classification_missing or stats.copyright_missing %}<h2>مدارک تجربه‌ها ناقص است</h2><a class="jw-btn primary" href="{% url 'admin:companies_company_checkpoint_sources' company.pk %}">تکمیل مدارک</a>
+{% else %}<h2>در حال حاضر پروندهٔ قابل انتشار وجود ندارد</h2><p>{{ public_state.reason }}</p>{% endif %}
+{% if public_state.is_published %}<p>تصمیم انتشار قبلاً ثبت شده است. {{ public_state.reason }}</p>{% elif current and current.decision == 'held' %}<p>آخرین تصمیم: توقف انتشار</p>{% else %}<p class="jw-muted">هنوز تصمیم انتشار ثبت نشده است.</p>{% endif %}
+{% if not public_enabled %}<p class="jw-warn">گیت نمایش عمومی غیرفعال است؛ حتی پس از ثبت تصمیم، امتیازها دیده نمی‌شوند.</p>{% endif %}</section>
+<section class="jw-card" id="release-blockers"><h2>چک‌لیست انتشار</h2><div class="jw-steps">
+<a href="{% url 'admin:companies_company_checkpoint_verify' company.pk %}"><span>هویت و فعالیت فناوری</span><small>{% if stats.company_verified %}تأیید شده{% else %}ناقص{% endif %}</small></a>
+<a href="{% url 'admin:companies_company_checkpoint_bulk' company.pk %}"><span>بازبینی شش‌معیاری</span><small>{{ stats.pending }} باقی‌مانده</small></a>
+<a href="{% url 'admin:companies_company_checkpoint_sources' company.pk %}"><span>اصالت تجربه‌ها</span><small>{% if stats.attribution_missing or stats.independence_missing or stats.classification_missing %}نیازمند بررسی{% else %}تکمیل شده{% endif %}</small></a>
+<a href="{% url 'admin:companies_company_checkpoint_sources' company.pk %}?stage=rights"><span>مجوز واقعی استفاده و انتشار منبع</span><small>{{ stats.copyright_missing }} نیازمند سند</small></a>
+</div>{% if stats.invalid_or_changed %}<p>{{ stats.invalid_or_changed }} پرونده نامعتبر یا تغییرکرده؛ <a href="{% url 'admin:companies_company_experiences' company.pk %}">بررسی اختصاصی</a></p>{% endif %}<p class="jw-muted">تأیید امتیاز به معنی مجوز استفاده از منبع نیست. متن کامل نظر با انتشار امتیاز عمومی نمی‌شود.</p>
+<details><summary>جزئیات موانع و پرونده‌ها</summary><p>انتساب ناقص: {{ stats.attribution_missing }} · استقلال ناقص: {{ stats.independence_missing }} · دسته‌بندی ناقص: {{ stats.classification_missing }} · مجوز ناقص: {{ stats.copyright_missing }}</p>
+{% if stats.source_examples %}<div class="jw-table"><table><thead><tr><th>تجربه</th><th>مانع</th><th>بررسی</th></tr></thead><tbody>{% for item in stats.source_examples %}<tr><td>{{ item.experience_id }}</td><td>{{ item.gaps|join:"، " }}</td><td><a href="{% url 'admin:companies_company_experience_detail' company.pk item.experience_id %}">مشاهدهٔ تجربه</a> · <a href="{% url 'admin:experiences_experiencereviewevent_add' %}?experience={{ item.experience_id }}">ثبت رویداد بررسی منبع</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}</details></section>
+{% if eligible_count and not snapshot_matches %}<section class="jw-card jw-primary" id="publish-form"><h2>انتشار {{ eligible_count }} پروندهٔ آماده</h2><p>فقط همین پرونده‌های دارای مدارک کامل در تصمیم جدید ثبت می‌شوند.</p><form method="post" action="">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ token }}"><label>دلیل تصمیم<textarea name="note" minlength="20" maxlength="1200" required rows="3"></textarea></label><label class="jw-confirm"><input type="checkbox" name="confirm_rights" value="yes" required> مجوز و مدارک تمام پرونده‌های قابل انتشار را بررسی کرده‌ام.</label><label class="jw-confirm"><input type="checkbox" name="confirm_public" value="yes" required> با نمایش عمومی امتیازها موافقم.</label><button class="jw-btn primary" name="action" value="published" type="submit">انتشار همین {{ eligible_count }} پروندهٔ تأییدشده</button></form></section>
+{% elif snapshot_matches %}<section class="jw-card jw-good"><strong>این {{ eligible_count }} پرونده قبلاً منتشر شده‌اند</strong><p>نیازی به ثبت دوباره نیست. وضعیت زنده را در بخش بالا ببین.</p></section>{% else %}<section class="jw-card"><h2>انتشار هنوز آماده نیست</h2><p>ابتدا مانع مشخص‌شده را برطرف کن؛ هیچ پروندهٔ واجد شرایطی وجود ندارد.</p><button class="jw-btn" disabled>انتشار امتیازها</button></section>{% endif %}
+<details class="jw-card"><summary>وضعیت مستقل نمایش مکان این شرکت روی نقشه</summary><p>{% if map_state.visible %}پین در خروجی عمومی موجود است.{% else %}پین فعلاً قابل نمایش نیست.{% endif %}</p>{% for gate in map_state.missing %}<p>{{ gate.label }} — {{ gate.details }}</p>{% endfor %}<a href="{{ map_review_url }}">بررسی نقشه</a></details>
+<details class="jw-card"><summary>سوابق تصمیم و توقف انتشار</summary><p>آخرین تصمیم: {% if current %}{{ current.get_decision_display }} · {{ current.created_at|date:"Y/m/d H:i" }} · {{ current.reviewer.get_username }}{% else %}ثبت نشده{% endif %}</p><p>{{ public_state.recorded_count }} پرونده در تصمیم قبلی.</p>{% if current and current.decision == 'published' %}<form method="post" action="">{% csrf_token %}<input type="hidden" name="snapshot" value="{{ token }}"><label>دلیل توقف<textarea name="note" minlength="20" maxlength="1200" required rows="3"></textarea></label><label class="jw-confirm"><input type="checkbox" name="confirm_public" value="yes" required> توقف نمایش عمومی امتیازهای شرکت را تأیید می‌کنم.</label><button class="jw-btn danger" name="action" value="held" type="submit">توقف نمایش امتیازهای شرکت</button></form>{% endif %}</details>
+</main>{% endblock %}
