@@ -15,11 +15,11 @@ class ReleaseSmokeV245Tests(unittest.TestCase):
             return 404,{},b''
         headers={'Content-Type':'text/html','Cache-Control':'private, no-store'}
         if path=='/':
-            body=b'class="home-v210" home_v248.css home-source-note-v248 reference_v251.css'
+            body=b'class="home-v210" home_v248.css home-source-note-v248 reference_v251.css data-reference-interactions="252" home_reference_v252.js home_reference_v252.css id="home-discovery-v252"'
         elif path.startswith('/compare/'):
             body=b'class="compare-v210"'
         elif path.startswith('/companies/'):
-            body=b'class="company-v210" reference_v251.css profile_reference_v251.css'
+            body=b'class="company-v210" data-profile-interactions="252" reference_v251.css profile_reference_v251.css'
         elif path=='/evaluation-guide/':
             body=b'evaluation_guide_v210.js'
         elif path=='/how-it-works/':
@@ -83,7 +83,7 @@ class ReleaseSmokeV245Tests(unittest.TestCase):
                    for kind in ('work','interview')}
         def fixture(origin,path):
             if path.startswith('/companies/') and not path.endswith('/vote/'):
-                body = (b'class="company-v210" reference_v251.css profile_reference_v251.css reference-trend-card observed-history '
+                body = (b'class="company-v210" data-profile-interactions="252" reference_v251.css profile_reference_v251.css reference-trend-card observed-history '
                         b'<script id="proof-history-json-v241" type="application/json">'
                         +json.dumps(payload).encode()+b'</script>')
                 return 200,{'Content-Type':'text/html','Cache-Control':'no-store'},body

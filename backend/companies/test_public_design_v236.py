@@ -26,6 +26,7 @@ class PublicDesignV236Tests(TestCase):
                       'JOBIEW_DUAL6_PUBLICATION_ENABLED':'0',
                       'JOBIEW_COMPANY_V210_PREVIEW_ENABLED':'1',
                       'JOBIEW_VOTE_V216_PREVIEW_ENABLED':'1'}
+        self.approve_test_location(self.company)
         self.home = reverse('company-index')
         self.profile = reverse('company-detail', args=[self.company.pk])
 
@@ -44,11 +45,13 @@ class PublicDesignV236Tests(TestCase):
             archive = self.client.get(self.profile, {'tab':'work'})
             self.assertEqual(self.client.head(self.home).status_code, 200)
             self.assertEqual(self.client.post(self.home).status_code, 405)
-        self.assertTemplateUsed(home, 'companies/home_v210.html')
+        self.assertTemplateUsed(home, 'companies/home_reference_v252.html')
         self.assertTemplateUsed(profile, 'companies/profile_v210.html')
         self.assertTemplateUsed(archive, 'companies/detail.html')
         self.assertContains(home, 'action="/"')
-        self.assertContains(profile, 'action="' + self.profile + '"')
+        self.assertContains(profile, 'href="' + self.profile + '"')
+        self.assertContains(profile, 'data-profile-interactions="252"')
+        self.assertNotContains(profile, 'class="family-form-v251"')
         self.assertNotContains(profile, '?tab=work')
         # Legacy metadata URL remains available without exposing raw source text.
         self.assertNotContains(archive, 'V236_PRIVATE_TITLE')
@@ -79,17 +82,17 @@ class PublicDesignV236Tests(TestCase):
         source.update(available=True, coverage_count=2, scored_axes=1)
         source['axes'][0].update(score=7.5, count=2, sufficiency='partial')
         from companies.discovery_v211 import discovery_context
-        def synthetic_context(request):
-            result = discovery_context(request)
+        def synthetic_context(request, **kwargs):
+            result = discovery_context(request, **kwargs)
             result['scorecards'] = {self.company.pk: {'sources': {'ai': source}}}
             return result
         with patch.dict('os.environ', self.flags), patch(
                 'companies.home_v210.discovery_context', side_effect=synthetic_context):
             r = self.client.get(self.home)
-        self.assertContains(r, 'جزئیات شش معیار')
-        self.assertContains(r, 'اطلاعات ناقص')
-        self.assertContains(r, 'بدون داده')
-        self.assertContains(r, '2 متن دارای امتیاز منتشرشده')
+        self.assertNotContains(r, 'card-axis-details')
+        self.assertContains(r, 'radartrigger')
+        self.assertContains(r, '"sufficiency": "partial"')
+        self.assertContains(r, '2 امتیاز از تحلیل متن‌ها')
         self.assertNotContains(r, 'V236_PRIVATE_BODY')
 
 
@@ -136,3 +139,51 @@ class PublicDesignV236Tests(TestCase):
         self.assertContains(r,'id="mapcount"')
         self.assertContains(r,'home-search-submit')
         self.assertContains(r,'home-reading-disclosure-v248')
+
+    def approve_test_location(self, company):
+        from locations.models import CompanyLocationReviewEvent
+        from django.contrib.auth import get_user_model
+        from decimal import Decimal
+        company.identity_status = company.tech_status = company.tehran_status = 'verified'
+        company.save(update_fields=['identity_status','tech_status','tehran_status'])
+        reviewer = get_user_model().objects.filter(is_superuser=True).first()
+        if reviewer is None:
+            reviewer = get_user_model().objects.create_superuser(username='v252-location-reviewer', password='synthetic-only')
+        CompanyLocationReviewEvent.objects.create(company=company, decision='verified',
+            address='Synthetic verified test address', latitude=Decimal('35.700000'),
+            longitude=Decimal('51.400000'), evidence_url='https://example.test/location',
+            reviewer=reviewer, rationale='Synthetic reviewed location fixture only.')
+
+    def test_map_eligibility_precedes_sort_and_pagination_and_revocation(self):
+        from locations.models import CompanyLocationReviewEvent
+        from django.contrib.auth import get_user_model
+        from companies.public_scorecard_v210 import blank_source
+        from criteria_v2.models import CriteriaCompanyReleaseEvent
+        other = Company.objects.create(id='v252-other',display_name='شرکت مکان دوم',
+            source_name='test',source_url='https://example.test/other')
+        excluded = Company.objects.create(id='v252-no-map',display_name='شرکت بدون مکان',
+            source_name='test',source_url='https://example.test/no-map')
+        self.approve_test_location(other)
+        reviewer=get_user_model().objects.filter(is_superuser=True).first()
+        for company in (self.company,other,excluded):
+            CriteriaCompanyReleaseEvent.objects.create(company=company,reviewer=reviewer,
+                decision='published',approved_runs={'1':'a'*64},note='Synthetic release for sorted test.')
+        def scores(company, kind, family=None):
+            ai=blank_source(kind)
+            ai.update(available=True,coverage_count=2 if company==self.company else 7,scored_axes=1)
+            ai['axes'][0].update(score=9 if company==self.company else 5,count=2,sufficiency='partial')
+            return {'sources':{'ai':ai}}
+        with (patch.dict('os.environ',self.flags),patch('companies.discovery_v211.release_flags_enabled',return_value=True),
+              patch('companies.discovery_v211.public_scorecard',side_effect=scores) as called):
+            for sort,expected in [('ai_count',[other.pk,self.company.pk]),('ai_score',[self.company.pk,other.pk])]:
+                r=self.client.get(self.home,{'sort':sort})
+                self.assertEqual(r.status_code,200)
+                self.assertEqual([x['company'].pk for x in r.context['cards']],expected)
+                self.assertEqual(r.context['company_count'],2)
+                self.assertNotContains(r,excluded.display_name)
+            self.assertTrue(all(call.args[0].pk != excluded.pk for call in called.call_args_list))
+            CompanyLocationReviewEvent.objects.create(company=other,decision='unverified',
+                reviewer=reviewer,rationale='Synthetic location revocation for test.')
+            r=self.client.get(self.home)
+            self.assertEqual(r.context['company_count'],1)
+            self.assertNotContains(r,other.display_name)

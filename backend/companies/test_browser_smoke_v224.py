@@ -352,6 +352,13 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
 
     def test_anonymous_public_design_candidate_desktop_and_mobile(self):
         from unittest.mock import patch
+        from experiences.models import ExperienceJobFamilyEvent
+        from experiences.job_families_v211 import job_title_digest
+        self.approve_test_location(self.company)
+        experience=PublicExperience.objects.get(company=self.company,source_kind='work')
+        ExperienceJobFamilyEvent.objects.create(experience=experience,reviewer=self.staff,family='tech_product_data',
+            source_content_sha256=experience.content_sha256,job_title_sha256=job_title_digest(experience.job_title),
+            reason='Synthetic job family review for browser interaction.')
         flags = {**self.flags, 'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
                  'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1',
                  'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0',
@@ -368,6 +375,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                                    screenshot_name=f'public-home-{width}')
                     page.locator('#search').fill(self.company.display_name)
                     page.locator('#search').press('Enter')
+                    page.wait_for_url('**/?*q=*')
                     self.assertEqual(page.locator('#list article.company').count(), 1)
                     self.assertIn('q=', page.url)
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 3)
@@ -394,8 +402,11 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     page.screenshot(path=str(Path(os.environ.get(
                         'JOBIEW_BROWSER_SCREENSHOT_DIR', '/tmp/jobiew-v224-browser-ci')) /
                         f'public-profile-{width}.png'), full_page=True, animations='disabled')
-                    page.locator('#profile-job-family').select_option('tech_product_data')
-                    page.locator('.profile-job-family button').click()
+                    page.evaluate('window.profileReferenceSentinel=252')
+                    page.locator('.family-chips-v251 a[href*="family=tech_product_data"]').click()
+                    page.wait_for_url('**/*family=tech_product_data*')
+                    self.assertEqual(page.evaluate('window.profileReferenceSentinel'),252)
+                    self.assertEqual(page.locator('.family-chips-v251 a[aria-current="true"]').count(),1)
                     self.assertIn('family=tech_product_data', page.url)
                     page.locator('.profile-compare-action').click()
                     self.assertIn('family=tech_product_data', page.url)
@@ -491,18 +502,20 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
 
     def test_home_many_rows_and_released_score_stay_inside_reference_workspace(self):
         from unittest.mock import patch
+        self.approve_test_location(self.company)
         from companies.public_scorecard_v210 import blank_source
         from companies.discovery_v211 import discovery_context
         for index in range(23):
-            Company.objects.create(id='v248-row-'+str(index),
+            company=Company.objects.create(id='v248-row-'+str(index),
                 display_name='شرکت آزمایشی با عنوان طولانی برای تست واکنش‌گرایی '+str(index),
                 source_name='synthetic',source_url='https://example.test/v248-'+str(index))
+            self.approve_test_location(company)
         ai=blank_source('work')
         ai.update(available=True,coverage_count=2,scored_axes=2)
         ai['axes'][0].update(score=7.5,count=2,sufficiency='partial')
         ai['axes'][1].update(score=6.0,count=1,sufficiency='partial')
-        def fixture_context(request):
-            result=discovery_context(request)
+        def fixture_context(request, **kwargs):
+            result=discovery_context(request, **kwargs)
             result['scorecards']={self.company.pk:{'sources':{'ai':ai}}}
             return result
         flags={**self.flags,'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
@@ -520,7 +533,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     self.assertEqual(page.locator('.small-hex.score-main-v248 text').count(),1)
                     self.assertEqual(page.locator('#compare-nav:visible,.home-compare-v248:visible').count(),1)
                     self.assertEqual(page.locator('.companypreview .miniradar').count(),48)
-                    self.assertTrue(page.locator('#mapcount').is_hidden())
+                    self.assertEqual(page.locator('.company-map-select,.card-axis-details').count(),0)
                     bounds=page.evaluate("""() => {
                         const list=document.querySelector('#list'), map=document.querySelector('.mapbox'),
                             panel=document.querySelector('.companies-panel'), row=list.querySelector('.company'),
@@ -544,9 +557,16 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                         directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
                         directory.mkdir(parents=True,exist_ok=True)
                         page.screenshot(path=str(directory/'reference-home-1440.png'),full_page=False,animations='disabled')
-                    page.locator('.card-axis-details summary').click()
-                    self.assertTrue(page.locator('.card-axis-details').evaluate('(el)=>el.open'))
-                    self.assertEqual(page.locator('.card-axis-details li').count(),6)
+                    trigger=page.locator('.radartrigger[data-source="ai"]').first
+                    if width<=650:
+                        trigger.click()
+                    else:
+                        trigger.hover()
+                    page.locator('#radarpopup').wait_for(state='visible')
+                    self.assertEqual(page.locator('#radarpopup svg').count(),1)
+                    page.locator('#open').click()
+                    self.assertEqual(page.locator('#handles .knob').count(),6)
+                    page.keyboard.press('Escape')
                     directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
                     directory.mkdir(parents=True,exist_ok=True)
                     page.screenshot(path=str(directory/('home-v248-many-'+str(width)+'.png')),full_page=True,animations='disabled')
@@ -588,3 +608,103 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     page.goto(self.live_server_url+reverse(route))
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),1443)
                     page.screenshot(path=str(directory/('reference-'+name+'-1440.png')),full_page=False,animations='disabled')
+
+    def approve_test_location(self, company):
+        from locations.models import CompanyLocationReviewEvent
+        from django.contrib.auth import get_user_model
+        from decimal import Decimal
+        company.identity_status = company.tech_status = company.tehran_status = 'verified'
+        company.save(update_fields=['identity_status','tech_status','tehran_status'])
+        reviewer = get_user_model().objects.filter(is_superuser=True).first()
+        if reviewer is None:
+            reviewer = get_user_model().objects.create_superuser(username='v252-location-reviewer', password='synthetic-only')
+        CompanyLocationReviewEvent.objects.create(company=company, decision='verified',
+            address='Synthetic verified test address', latitude=Decimal('35.700000'),
+            longitude=Decimal('51.400000'), evidence_url='https://example.test/location',
+            reviewer=reviewer, rationale='Synthetic reviewed location fixture only.')
+
+    def test_v252_public_ajax_and_reference_controls(self):
+        from unittest.mock import patch
+        self.approve_test_location(self.company)
+        for index in range(25):
+            c=Company.objects.create(id='v252-browser-'+str(index),
+                display_name='شرکت نقشه '+str(index),source_name='synthetic',
+                source_url='https://example.test/v252-'+str(index))
+            self.approve_test_location(c)
+        Company.objects.create(id='v252-no-location',display_name='بدون مکان',
+            source_name='synthetic',source_url='https://example.test/no-location')
+        flags={**self.flags,'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1','JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1',
+               'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0','JOBIEW_DISCOVERY_INDEX_V229_ENABLED':'0'}
+        stub = """
+        window.maplibregl = {
+          supported:()=>true,
+          Map:class{constructor(){this.container=document.getElementById('home-map');window.mapConstructed=(window.mapConstructed||0)+1;}
+            addControl(){} setCenter(coords){this.container.dataset.center=coords.join(',');} fitBounds(){} on(){} resize(){}},
+          NavigationControl:class{}, LngLatBounds:class{extend(){}},
+          Popup:class{setDOMContent(){return this;} isOpen(){return !!this.open;}},
+          Marker:class{constructor(){this.element=document.createElement('button');}
+            setLngLat(coords){this.coords=coords;return this;} setPopup(p){this.popup=p;return this;}
+            addTo(map){map.container.appendChild(this.element);return this;}
+            remove(){this.element.remove();} getElement(){return this.element;}
+            getLngLat(){return this.coords;} getPopup(){return this.popup;}
+            togglePopup(){this.popup.open=!this.popup.open;return this;}}
+        };
+        """
+        with patch.dict(os.environ,flags),self.browser_page(1440,1000) as page:
+            page.context.clear_cookies()
+            page.route('https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js',lambda route:route.fulfill(content_type='application/javascript',body=stub))
+            page.route('https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css',lambda route:route.fulfill(content_type='text/css',body='#home-map button{width:24px;height:24px}'))
+            page.goto(self.live_server_url+reverse('company-index'))
+            page.locator('#home-map [role="button"]').first.wait_for(state='visible')
+            self.assertEqual(page.locator('#home-map [role="button"]').count(),24)
+            row=page.locator('#list article.company').first
+            row.locator('.company-rating-counts').click()
+            self.assertIn('selected',row.get_attribute('class'))
+            self.assertEqual(page.locator('#home-map [aria-pressed="true"]').count(),1)
+            page.locator('#home-map [role="button"]').last.click()
+            self.assertIn('selected',page.locator('#list article.company').last.get_attribute('class'))
+            page.evaluate("window.referenceNavigationSentinel=252")
+            self.assertEqual(page.locator('#sort option').all_text_contents(),[
+                'بیشترین تجربهٔ کاربران','بالاترین امتیاز کاربران',
+                'بیشترین متن تحلیل‌شده','بالاترین امتیاز تحلیل متن‌ها'])
+            self.assertEqual(page.locator('#sort option:disabled').count(),2)
+            page.locator('.pagination a').last.click()
+            page.wait_for_url('**/*page=2*')
+            self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
+            self.assertEqual(page.locator('#list article.company').count(),2)
+            page.locator('#home-map [role="button"]').first.wait_for(state='visible')
+            self.assertEqual(page.locator('#home-map [role="button"]').count(),2)
+            self.assertEqual(page.evaluate('window.mapConstructed'),1)
+            page.locator('#open').click()
+            self.assertEqual(page.locator('#handles .knob').count(),6)
+            page.locator('#axis-enabled-0').check()
+            self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'5')
+            # Drag a genuine SVG handle to the end of its ray, without
+            # injecting a value into the form or disabling CSP.
+            handle=page.locator('#handles .knob').first
+            start=handle.bounding_box()
+            target=page.locator('#hex').evaluate("(el)=>{const p=new DOMPoint(180,50).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};}")
+            page.mouse.move(start['x']+start['width']/2,start['y']+start['height']/2)
+            page.mouse.down()
+            page.mouse.move(target['x'],target['y'],steps=8)
+            page.mouse.up()
+            self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'10')
+            page.locator('#handles .knob').first.focus()
+            page.keyboard.press('End')
+            self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'10')
+            page.locator('#apply').click()
+            page.wait_for_url(lambda url: 'min_'+axes_for('work')[0].key+'=10' in url)
+            self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
+            self.assertEqual(page.locator('#list article.company').count(),0)
+            page.locator('.clear-filter-link').click()
+            page.wait_for_url(lambda url: 'min_' not in url)
+            page.locator('[data-mode="interview"]').click()
+            page.wait_for_url('**/*mode=interview*')
+            self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
+            self.assertEqual(page.locator('#family-field').count(),0)
+            page.locator('[data-mode="work"]').click()
+            page.wait_for_url('**/*mode=work*')
+            page.locator('#search').fill('بدون مکان')
+            page.wait_for_url(lambda url: 'q='+quote('بدون مکان').replace('%20','+') in url or 'q='+quote('بدون مکان') in url)
+            self.assertEqual(page.locator('#list article.company').count(),0)
+            self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)

@@ -160,3 +160,9 @@
 .company-v210 .profile-job-family .family-chips-v251 a{flex-shrink:0;max-width:100%;overflow-wrap:anywhere}
 .company-v210 .profile-job-family p{grid-column:1/-1;margin:0}
 @media(min-width:1000px){.company-v210 .profile-job-family{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}.company-v210 .profile-job-family .family-form-v251{grid-column:2;grid-row:1;max-width:100%;width:100%;min-width:0}.company-v210 .profile-job-family .family-form-v251 label{width:100%;min-width:0}.company-v210 .profile-job-family .family-form-v251 button{flex-shrink:0;font-size:12px;padding:8px}.company-v210 .profile-job-family::after{display:none}}
+
+/* Public scope follows the reference: real reviewed-family chips, no duplicate picker. */
+.company-v210[data-profile-interactions] .profile-job-family{grid-template-columns:minmax(0,1fr)}
+.company-v210[data-profile-interactions] .family-chips-v251{grid-column:1;grid-row:auto}
+.company-v210 #profile-scope-status:not([hidden]){margin:0;padding:8px 12px;color:#07577d;background:#f3f8fa;border:1px solid #d5e4ec;border-radius:8px;font-size:12px}
+.company-v210 #profile-scope-status[hidden]{display:none}
