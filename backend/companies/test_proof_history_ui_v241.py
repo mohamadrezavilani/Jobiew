@@ -77,3 +77,47 @@ class ProofHistoryUIV241Tests(TestCase):
             r = self.client.get(reverse('company-v210-preview',args=[self.company.pk]))
         self.assertContains(r,'proof-history-json-v241')
         self.assertNotContains(r,'staff-history-json-v222')
+
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=['jobiew.ir'],
+                       CSRF_TRUSTED_ORIGINS=['https://jobiew.ir'], SECURE_SSL_REDIRECT=False)
+    def test_staff_capture_is_explicit_csrf_protected_and_does_not_activate_history(self):
+        from django.test import Client
+        from django.contrib.admin.models import LogEntry
+        flags={**self.flags,'JOBIEW_PRIVATE_CHECKPOINT_REVIEW_ENABLED':'1',
+               'JOBIEW_CHECKPOINT_PUBLIC_HOST':'jobiew.ir',
+               'JOBIEW_CHECKPOINT_STAGING_ENABLED':'0'}
+        client=Client(enforce_csrf_checks=True)
+        client.force_login(self.staff)
+        url=reverse('admin:companies_company_history_capture',args=[self.company.pk])
+        with patch.dict('os.environ',flags):
+            page=client.get(url,secure=True,HTTP_HOST='jobiew.ir')
+            self.assertEqual(page.status_code,200)
+            self.assertTrue(page.context['can_capture'])
+            self.assertFalse(page.context['public_history_on'])
+            self.assertFalse(CriteriaPublicScoreSnapshot.objects.exists())
+            data={'kind':'work','confirm_capture':'yes',
+                  'csrfmiddlewaretoken':client.cookies['csrftoken'].value}
+            denied=client.post(url,data,secure=True,HTTP_HOST='jobiew.ir',
+                               HTTP_ORIGIN='https://evil.invalid')
+            self.assertEqual(denied.status_code,403)
+            missing=client.post(url,{**data,'confirm_capture':''},secure=True,
+                                HTTP_HOST='jobiew.ir',HTTP_ORIGIN='https://jobiew.ir')
+            self.assertEqual(missing.status_code,400)
+            self.assertFalse(CriteriaPublicScoreSnapshot.objects.exists())
+            ok=client.post(url,data,secure=True,HTTP_HOST='jobiew.ir',
+                           HTTP_ORIGIN='https://jobiew.ir')
+            self.assertEqual(ok.status_code,302)
+            self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(),1)
+            self.assertEqual(LogEntry.objects.filter(user=self.staff,object_id=self.company.pk).count(),1)
+            again=client.post(url,data,secure=True,HTTP_HOST='jobiew.ir',
+                              HTTP_ORIGIN='https://jobiew.ir')
+            self.assertEqual(again.status_code,302)
+            self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(),1)
+            after=client.get(url,secure=True,HTTP_HOST='jobiew.ir')
+            self.assertEqual(after.context['point_count'],1)
+            self.assertFalse(after.context['can_capture'])
+            self.assertNotContains(after,'commitments')
+            self.assertFalse(after.context['public_history_on'])
+            client.logout()
+            self.assertEqual(client.get(url,secure=True,HTTP_HOST='jobiew.ir').status_code,302)

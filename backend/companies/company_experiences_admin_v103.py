@@ -108,18 +108,21 @@ def _current_family_reviews(company):
     """Newest current human decisions only; unknown is a completed decision."""
     latest = {}
     seen = set()
+    labels = dict(FAMILY_CHOICES)
     rows = (ExperienceJobFamilyEvent.objects.filter(experience__company=company,
-                experience__source_kind='work').select_related('experience')
-            .order_by('experience_id','-created_at','-pk'))
+                experience__source_kind='work')
+            .order_by('experience_id','-created_at','-pk')
+            .values('experience_id','version','family','source_content_sha256',
+                    'job_title_sha256','experience__content_sha256','experience__job_title'))
     for row in rows.iterator(chunk_size=300):
-        exp = row.experience
-        if exp.pk in seen:
+        pk = row['experience_id']
+        if pk in seen:
             continue
-        seen.add(exp.pk)
-        if (row.version == JOB_FAMILY_VERSION and row.family in dict(FAMILY_CHOICES)
-                and row.source_content_sha256 == exp.content_sha256
-                and row.job_title_sha256 == job_title_digest(exp.job_title)):
-            latest[exp.pk] = dict(FAMILY_CHOICES)[row.family]
+        seen.add(pk)
+        if (row['version'] == JOB_FAMILY_VERSION and row['family'] in labels
+                and row['source_content_sha256'] == row['experience__content_sha256']
+                and row['job_title_sha256'] == job_title_digest(row['experience__job_title'])):
+            latest[pk] = labels[row['family']]
     return latest
 
 def company_experiences(admin_view, request, object_id):

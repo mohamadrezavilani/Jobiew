@@ -3,6 +3,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from .review_dashboard_v47 import review_dashboard
 from .workflow_v233 import company_workflow
+from .history_capture_admin_v247 import history_capture_admin
 from .claude_six_v233 import claude_six_review
 from .company_experiences_admin_v103 import company_experiences, company_experience_detail
 from .pilot_review_queue_v48 import pilot_review_queue
@@ -39,6 +40,9 @@ class CompanyAdmin(admin.ModelAdmin):
 
     def get_urls(self):
         return [
+            path('<path:object_id>/history-capture/',
+                 self.admin_site.admin_view(self.history_capture_view),
+                 name='companies_company_history_capture'),
             path('<path:object_id>/workflow/',
                  self.admin_site.admin_view(self.workflow_view),
                  name='companies_company_workflow'),
@@ -70,6 +74,9 @@ class CompanyAdmin(admin.ModelAdmin):
             path('<path:object_id>/review/', self.admin_site.admin_view(self.review_view),
                  name='companies_company_review'),
         ] + super().get_urls()
+
+    def history_capture_view(self, request, object_id):
+        return history_capture_admin(self, request, object_id)
 
     def workflow_view(self, request, object_id):
         return company_workflow(self, request, object_id)
