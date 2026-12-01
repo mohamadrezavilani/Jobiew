@@ -73,7 +73,10 @@ def run(origin, company_id, *, reader=fetch):
             return True
         return validate
 
-    check('home','/',html(b'class="home-v210"',private_check=True))
+    def home_v248(status, headers, body):
+        return (html(b'class="home-v210"', private_check=True)(status, headers, body)
+                and b'home_v248.css' in body and b'home-source-note-v248' in body)
+    check('home','/',home_v248)
     check('profile','/companies/'+pk+'/',html(b'class="company-v210"',private_check=True))
     check('compare','/compare/?c='+pk,html(b'class="compare-v210"',private_check=True))
     check('guide','/evaluation-guide/',html(b'evaluation_guide_v210.js'))
@@ -99,7 +102,7 @@ def run(origin, company_id, *, reader=fetch):
     check('private_home_closed','/internal/home-v210-preview/',lambda s,h,b:s in (403,404))
     check('private_profile_closed','/internal/companies/'+pk+'/profile-v210/',lambda s,h,b:s in (403,404))
     check('vote_route_closed','/companies/'+pk+'/vote/',lambda s,h,b:s==404)
-    for filename,kind in [('css/home_v210.css','text/css'),('css/profile_v210.css','text/css'),
+    for filename,kind in [('css/home_v210.css','text/css'),('css/home_v248.css','text/css'),('css/profile_v210.css','text/css'),
                            ('js/home_v210.js','javascript'),('js/profile_v210.js','javascript')]:
         check('static_'+filename.replace('/','_'),'/static/companies/'+filename,
               lambda s,h,b,k=kind:s==200 and k in h.get('Content-Type','') and bool(b))

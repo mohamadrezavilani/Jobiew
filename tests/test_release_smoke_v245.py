@@ -15,7 +15,7 @@ class ReleaseSmokeV245Tests(unittest.TestCase):
             return 404,{},b''
         headers={'Content-Type':'text/html','Cache-Control':'private, no-store'}
         if path=='/':
-            body=b'class="home-v210"'
+            body=b'class="home-v210" home_v248.css home-source-note-v248'
         elif path.startswith('/compare/'):
             body=b'class="compare-v210"'
         elif path.startswith('/companies/'):
@@ -65,3 +65,15 @@ class ReleaseSmokeV245Tests(unittest.TestCase):
                           ('https://example.test/path','c'),('https://example.test','../secret')]:
             with self.assertRaises(ValueError):
                 smoke.run(origin,pk,reader=never)
+
+    def test_home_v248_requires_current_template_and_new_stylesheet(self):
+        def old_or_missing(origin,path):
+            if path=='/':
+                return 200,{'Content-Type':'text/html','Cache-Control':'no-store'},b'class="home-v210"'
+            if path.endswith('/home_v248.css'):
+                return 404,{},b''
+            return self.fake(origin,path)
+        report=smoke.run('https://example.test','private-id',reader=old_or_missing)
+        self.assertFalse(report['http_smoke_passed'])
+        self.assertFalse(report['checks']['home'])
+        self.assertFalse(report['checks']['static_css_home_v248.css'])

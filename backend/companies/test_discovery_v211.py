@@ -126,7 +126,8 @@ class DiscoveryV211IntegrationTests(TestCase):
         self.assertEqual([x['company'].pk for x in response.context['cards'][:2]],
                          [self.high.pk, self.low.pk])
         self.assertEqual(response.context['sort'], 'ai_score')
-        self.assertContains(response, 'بالاترین میانگین تحلیل متن‌های منتشرشده')
+        self.assertContains(response, 'بالاترین میانگین تحلیل متن‌ها')
+        self.assertContains(response, '<option value="ai_score" selected>', html=False)
 
     def test_filtered_family_is_applied_to_all_scores_in_one_scope(self):
         with self.flags, patch('companies.discovery_v211.release_flags_enabled', return_value=True), patch(
