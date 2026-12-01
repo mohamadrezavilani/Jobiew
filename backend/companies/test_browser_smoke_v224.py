@@ -380,7 +380,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     self.assertEqual(page.locator('.reference-trend-card').count(), 0)
                     self.assertTrue(page.locator('.profile-compare-action').is_visible())
                     self.assertIn('تجربهٔ مؤثر در امتیاز',page.locator('.profile-overview-v247').inner_text())
-                    self.assertEqual(page.locator('.guide-notes-v247 details').count(), 3)
+                    self.assertEqual(page.locator('.data-guide-grid .data-guide-card').count(), 8)
                     self.assertEqual(page.locator('.company-summary-score .summary-source-score').count(),4)
                     self.assertEqual(page.locator('.source-tabs-v251 [aria-disabled=true]').count(),4)
                     self.assertEqual(page.locator('.radial-axis-v251').count(),12)
@@ -509,7 +509,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1','JOBIEW_DISCOVERY_INDEX_V229_ENABLED':'0',
                'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0'}
         with patch.dict(os.environ,flags),patch('companies.home_v210.discovery_context',side_effect=fixture_context):
-            for width in (1280,1024,390):
+            for width in (1440,1280,1024,390):
                 with self.subTest(width=width),self.browser_page(width,844) as page:
                     page.context.clear_cookies()
                     page.goto(self.live_server_url+reverse('company-index'))
@@ -540,9 +540,41 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                         self.assertAlmostEqual(bounds['workspaceHeight'],680,delta=2)
                         self.assertAlmostEqual(bounds['panelWidth'],460 if width>1100 else 420,delta=3)
                         self.assertGreater(bounds['mapWidth'],bounds['panelWidth'])
+                    if width == 1440:
+                        directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
+                        directory.mkdir(parents=True,exist_ok=True)
+                        page.screenshot(path=str(directory/'reference-home-1440.png'),full_page=False,animations='disabled')
                     page.locator('.card-axis-details summary').click()
                     self.assertTrue(page.locator('.card-axis-details').evaluate('(el)=>el.open'))
                     self.assertEqual(page.locator('.card-axis-details li').count(),6)
                     directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
                     directory.mkdir(parents=True,exist_ok=True)
                     page.screenshot(path=str(directory/('home-v248-many-'+str(width)+'.png')),full_page=True,animations='disabled')
+
+    def test_reference_scored_profile_and_editorial_desktop(self):
+        from unittest.mock import patch
+        from companies.public_scorecard_v210 import blank_source
+        def fixture_card(company, kind, family=None, **kwargs):
+            ai=blank_source(kind)
+            ai.update(available=True,coverage_count=15,scored_axes=6)
+            for i,axis in enumerate(ai['axes']):
+                axis.update(score=round(4.5+i*.6,1),count=6+i,sufficiency='sufficient')
+            return {'sources':{'ai':ai,'users':blank_source(kind)}}
+        flags={**self.flags,'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1','JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1','JOBIEW_PUBLIC_PROOF_HISTORY_V241_ENABLED':'1'}
+        with patch.dict(os.environ,flags),patch('companies.profile_v210.public_scorecard',side_effect=fixture_card):
+            with self.browser_page(1440,1000) as page:
+                page.context.clear_cookies()
+                page.goto(self.live_server_url+reverse('company-detail',args=[self.company.pk]))
+                self.assertEqual(page.locator('.reference-radar-svg').count(),2)
+                self.assertEqual(page.locator('.radar-observed-point').count(),12)
+                bounds=page.evaluate("""() => {let a=document.querySelector('.company-evaluation-heading'), r=document.querySelector('.reference-radar-layout-v251'), s=document.querySelector('.company-scores-panel');return {overflow:document.documentElement.scrollWidth, heading:a.clientWidth,summary:s.clientWidth,radar:r.clientWidth};}""")
+                self.assertLessEqual(bounds['overflow'],1443,bounds)
+                self.assertGreater(bounds['summary'],bounds['heading']*.4,bounds)
+                self.assertGreater(bounds['radar'],400,bounds)
+                directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
+                directory.mkdir(parents=True,exist_ok=True)
+                page.screenshot(path=str(directory/'reference-profile-1440.png'),full_page=True,animations='disabled')
+                for name,route in [('guide','evaluation-guide'),('method','how-it-works')]:
+                    page.goto(self.live_server_url+reverse(route))
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),1443)
+                    page.screenshot(path=str(directory/('reference-'+name+'-1440.png')),full_page=False,animations='disabled')

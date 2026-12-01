@@ -128,3 +128,27 @@
 /* Match the reference's independently tinted interview cards. */
 .company-v210 .interview-experience-section .reference-score-card,.company-v210 .interview-experience-section .reference-trend-card{background:#f1f8f7;border-color:#21a6a026}
 .company-v210 .interview-experience-section .reference-source-label{color:#168e89}
+
+/* Direct reference reading cards and compact, real family controls. */
+.company-v210 .data-guide{margin:0;min-width:0;background:transparent;padding:0;border:0;box-shadow:none}
+.company-v210 .data-guide-heading{margin-bottom:16px}
+.company-v210 .data-guide-heading h2{margin:0 0 5px;color:var(--navy);font-size:20px;line-height:30px;font-weight:700}
+.company-v210 .data-guide-heading p{font-size:14px;line-height:24px;color:#526c7e}
+.company-v210 .data-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.company-v210 .data-guide-card{background:#eff5f8;border:1px solid #e0e8ee;border-radius:14px;padding:22px;min-width:0}
+.company-v210 .data-guide-card:nth-child(4n+2){background:#eff8f7;border-color:#dfeeec}
+.company-v210 .data-guide-card:nth-child(4n+3){background:#fcf6eb;border-color:#f0e6d5}
+.company-v210 .data-guide-card:nth-child(4n){background:#f3f5f7;border-color:#e4e8ed}
+.company-v210 .data-guide-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.company-v210 .data-guide-title svg{width:23px;height:23px;flex-shrink:0;color:var(--navy)}
+.company-v210 .data-guide-title h3{margin:0;color:var(--navy);font-size:16px;line-height:26px;font-weight:700}
+.company-v210 .data-guide-card p{font-size:14px;line-height:26px;color:#526c7e;text-align:justify;text-align-last:right;margin:0}
+.company-v210 .family-form-v251{display:flex;align-items:flex-end;justify-content:flex-start;gap:8px;max-width:620px;width:100%;margin:0}
+.company-v210 .family-form-v251 label{display:flex;align-items:center;gap:8px;flex:1;font-size:12px;font-weight:500;min-width:0}
+.company-v210 .family-form-v251 select{flex:1;min-width:0;width:100%;font-size:12px}
+.company-v210 .family-form-v251 button{font-size:12px;min-height:36px}
+.company-v210 .profile-job-family p{font-size:12px;margin:6px 0}
+.company-v210 .history-plot-v251 .observed-history-chart{max-height:none;min-height:0;aspect-ratio:660/350;height:auto}
+.company-v210 .reference-radar-layout-v251{width:100%;max-width:none;min-width:0}
+@media(min-width:1000px){.company-v210 .family-form-v251{float:left;max-width:48%}.company-v210 .profile-job-family::after{content:"";display:block;clear:both}.company-v210 .family-chips-v251{margin:0;min-height:36px}}
+@media(max-width:700px){.company-v210 .data-guide-grid{grid-template-columns:minmax(0,1fr)}.company-v210 .data-guide-card{padding:18px}.company-v210 .family-form-v251 label{flex-direction:column;align-items:stretch}.company-v210 .family-form-v251{max-width:100%}}

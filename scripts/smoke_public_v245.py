@@ -75,11 +75,14 @@ def run(origin, company_id, *, reader=fetch, expect_proof_history=False):
 
     def home_v248(status, headers, body):
         return (html(b'class="home-v210"', private_check=True)(status, headers, body)
-                and b'home_v248.css' in body and b'home-source-note-v248' in body)
+                and b'home_v248.css' in body and b'home-source-note-v248' in body
+                and b'reference_v251.css' in body)
     check('home','/',home_v248)
     def profile(status, headers, body):
         if not html(b'class="company-v210"', private_check=True,
                     proof_history=expect_proof_history)(status, headers, body):
+            return False
+        if b'profile_reference_v251.css' not in body or b'reference_v251.css' not in body:
             return False
         if not expect_proof_history:
             return True
@@ -128,7 +131,7 @@ def run(origin, company_id, *, reader=fetch, expect_proof_history=False):
     check('private_home_closed','/internal/home-v210-preview/',lambda s,h,b:s in (403,404))
     check('private_profile_closed','/internal/companies/'+pk+'/profile-v210/',lambda s,h,b:s in (403,404))
     check('vote_route_closed','/companies/'+pk+'/vote/',lambda s,h,b:s==404)
-    assets = [('css/home_v210.css','text/css'),('css/home_v248.css','text/css'),('css/profile_v210.css','text/css'),
+    assets = [('css/reference_v251.css','text/css'),('css/profile_reference_v251.css','text/css'),('css/home_v210.css','text/css'),('css/home_v248.css','text/css'),('css/profile_v210.css','text/css'),
               ('css/evaluation_guide_v210.css','text/css'),('css/how_it_works_v210.css','text/css'),
               ('js/home_v210.js','javascript'),('js/profile_v210.js','javascript'),
               ('js/evaluation_guide_v210.js','javascript'),('js/how_it_works_v210.js','javascript')]
