@@ -256,6 +256,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 self.assertEqual(page.locator('#observed-history-work circle').count(), 0)
                 page.locator('#history-controls-work input').first.check()
                 self.assertEqual(page.locator('#observed-history-work circle').count(), 1)
+                page.locator('.history-table-details-v251 > summary').click()
                 page.locator('.observed-history-table summary').click()
                 self.assertEqual(page.locator('.history-axis-table li').count(), 6)
                 self.assertLessEqual(
@@ -396,7 +397,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     page.locator('#profile-job-family').select_option('tech_product_data')
                     page.locator('.profile-job-family button').click()
                     self.assertIn('family=tech_product_data', page.url)
-                    page.locator('a[href^="/compare/"]').first.click()
+                    page.locator('.profile-compare-action').click()
                     self.assertIn('family=tech_product_data', page.url)
                     self.assertEqual(page.locator('.matrix-wrap tbody tr').count(), 6)
                     self.assertEqual(errors, [], '\n'.join(errors))

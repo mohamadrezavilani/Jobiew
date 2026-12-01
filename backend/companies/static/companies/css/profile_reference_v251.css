@@ -124,3 +124,7 @@
  .company-v210 .reference-score-card,.company-v210 .reference-trend-card{padding:10px}
  .company-v210 .family-form-v251 label{width:100%;min-width:0}
 }
+
+/* Match the reference's independently tinted interview cards. */
+.company-v210 .interview-experience-section .reference-score-card,.company-v210 .interview-experience-section .reference-trend-card{background:#f1f8f7;border-color:#21a6a026}
+.company-v210 .interview-experience-section .reference-source-label{color:#168e89}

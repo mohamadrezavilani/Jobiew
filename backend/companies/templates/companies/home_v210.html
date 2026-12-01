@@ -39,8 +39,8 @@
      {% for axis in filter_axes %}{% if axis.minimum != None %}<input type="hidden" name="{{ axis.name }}" value="{{ axis.minimum }}">{% endif %}{% endfor %}
     {% if verified %}<input type="hidden" name="verified" value="1">{% endif %}
     {% if has_records %}<input type="hidden" name="has_records" value="1">{% endif %}
-    <label class="search" for="search">
-    <input id="search" name="q" type="search" value="{{ q }}" maxlength="100" aria-label="نام شرکت" placeholder="نام شرکت را جست‌وجو کن…"><button class="home-search-submit" type="submit" aria-label="جست‌وجو" title="جست‌وجو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button></label>
+    <div class="search">
+    <input id="search" name="q" type="search" value="{{ q }}" maxlength="100" aria-label="نام شرکت" placeholder="نام شرکت را جست‌وجو کن…"><button class="home-search-submit" type="submit" aria-label="جست‌وجو" title="جست‌وجو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button></div>
   </form>
  </section>
  <section class="workspace panel" aria-label="کشف شرکت‌ها">
