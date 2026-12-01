@@ -93,7 +93,8 @@ def run(origin, company_id, *, reader=fetch, expect_proof_history=False):
         if not html(b'class="company-v210"', private_check=True,
                     proof_history=expect_proof_history)(status, headers, body):
             return False
-        if b'profile_reference_v251.css' not in body or b'reference_v251.css' not in body:
+        if (b'profile_reference_v251.css' not in body or b'reference_v251.css' not in body
+                or b'data-profile-interactions="252"' not in body):
             return False
         if not expect_proof_history:
             return True

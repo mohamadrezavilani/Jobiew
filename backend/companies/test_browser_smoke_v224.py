@@ -635,9 +635,34 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             source_name='synthetic',source_url='https://example.test/no-location')
         flags={**self.flags,'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1','JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1',
                'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0','JOBIEW_DISCOVERY_INDEX_V229_ENABLED':'0'}
+        stub = """
+        window.maplibregl = {
+          supported:()=>true,
+          Map:class{constructor(){this.container=document.getElementById('home-map');window.mapConstructed=(window.mapConstructed||0)+1;}
+            addControl(){} setCenter(coords){this.container.dataset.center=coords.join(',');} fitBounds(){} on(){} resize(){}},
+          NavigationControl:class{}, LngLatBounds:class{extend(){}},
+          Popup:class{setDOMContent(){return this;} isOpen(){return !!this.open;}},
+          Marker:class{constructor(){this.element=document.createElement('button');}
+            setLngLat(coords){this.coords=coords;return this;} setPopup(p){this.popup=p;return this;}
+            addTo(map){map.container.appendChild(this.element);return this;}
+            remove(){this.element.remove();} getElement(){return this.element;}
+            getLngLat(){return this.coords;} getPopup(){return this.popup;}
+            togglePopup(){this.popup.open=!this.popup.open;return this;}}
+        };
+        """
         with patch.dict(os.environ,flags),self.browser_page(1440,1000) as page:
             page.context.clear_cookies()
+            page.route('https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js',lambda route:route.fulfill(content_type='application/javascript',body=stub))
+            page.route('https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css',lambda route:route.fulfill(content_type='text/css',body='#home-map button{width:24px;height:24px}'))
             page.goto(self.live_server_url+reverse('company-index'))
+            page.locator('#home-map [role="button"]').first.wait_for(state='visible')
+            self.assertEqual(page.locator('#home-map [role="button"]').count(),24)
+            row=page.locator('#list article.company').first
+            row.locator('.company-rating-counts').click()
+            self.assertIn('selected',row.get_attribute('class'))
+            self.assertEqual(page.locator('#home-map [aria-pressed="true"]').count(),1)
+            page.locator('#home-map [role="button"]').last.click()
+            self.assertIn('selected',page.locator('#list article.company').last.get_attribute('class'))
             page.evaluate("window.referenceNavigationSentinel=252")
             self.assertEqual(page.locator('#sort option').all_text_contents(),[
                 'بیشترین تجربهٔ کاربران','بالاترین امتیاز کاربران',
@@ -647,10 +672,23 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             page.wait_for_url('**/*page=2*')
             self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
             self.assertEqual(page.locator('#list article.company').count(),2)
+            page.locator('#home-map [role="button"]').first.wait_for(state='visible')
+            self.assertEqual(page.locator('#home-map [role="button"]').count(),2)
+            self.assertEqual(page.evaluate('window.mapConstructed'),1)
             page.locator('#open').click()
             self.assertEqual(page.locator('#handles .knob').count(),6)
             page.locator('#axis-enabled-0').check()
             self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'5')
+            # Drag a genuine SVG handle to the end of its ray, without
+            # injecting a value into the form or disabling CSP.
+            handle=page.locator('#handles .knob').first
+            start=handle.bounding_box()
+            target=page.locator('#hex').evaluate("(el)=>{const p=new DOMPoint(180,50).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};}")
+            page.mouse.move(start['x']+start['width']/2,start['y']+start['height']/2)
+            page.mouse.down()
+            page.mouse.move(target['x'],target['y'],steps=8)
+            page.mouse.up()
+            self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'10')
             page.locator('#handles .knob').first.focus()
             page.keyboard.press('End')
             self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'10')

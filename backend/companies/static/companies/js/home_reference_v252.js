@@ -196,7 +196,7 @@ document.addEventListener('click',e=>{
  if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();const url=new URL(link.href);if(link.dataset.mode){const current=new URL(appliedUrl);if(link.dataset.mode===data.mode)return;for(const [k,v] of modeStates.get(link.dataset.mode)||[])url.searchParams.set(k,v);url.searchParams.set('q',$('search').value);url.searchParams.set('sort',$('sort').value);}update(url);return;}
  const row=e.target.closest('#list article.company');if(row&&!e.target.closest('a,button'))select(row.dataset.companyId,false);
 });
-document.addEventListener('pointerover',e=>{const t=e.target.closest('.radartrigger');if(t&&!t.contains(e.relatedTarget))openPreview(t);});
+document.addEventListener('pointerover',e=>{const t=e.target.closest('.radartrigger');if(t&&!t.contains(e.relatedTarget)&&e.pointerType!=='touch')openPreview(t);});
 document.addEventListener('pointerout',e=>{const t=e.target.closest('.radartrigger');if(t&&!t.contains(e.relatedTarget))closeTransientPreview();});
 document.addEventListener('focusin',e=>{const t=e.target.closest('.radartrigger');if(t)openPreview(t);if(!$('drawer').inert&&!$('drawer').contains(e.target))$('close').focus();});
 document.addEventListener('focusout',e=>{if(e.target.closest('.radartrigger'))closeTransientPreview();});

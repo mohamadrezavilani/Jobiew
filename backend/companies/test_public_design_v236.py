@@ -49,7 +49,9 @@ class PublicDesignV236Tests(TestCase):
         self.assertTemplateUsed(profile, 'companies/profile_v210.html')
         self.assertTemplateUsed(archive, 'companies/detail.html')
         self.assertContains(home, 'action="/"')
-        self.assertContains(profile, 'action="' + self.profile + '"')
+        self.assertContains(profile, 'href="' + self.profile + '"')
+        self.assertContains(profile, 'data-profile-interactions="252"')
+        self.assertNotContains(profile, 'class="family-form-v251"')
         self.assertNotContains(profile, '?tab=work')
         # Legacy metadata URL remains available without exposing raw source text.
         self.assertNotContains(archive, 'V236_PRIVATE_TITLE')
