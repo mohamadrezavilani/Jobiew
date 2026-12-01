@@ -48,7 +48,7 @@ def fetch(origin, path):
             exc.close()
 
 
-def run(origin, company_id, *, reader=fetch):
+def run(origin, company_id, *, reader=fetch, expect_proof_history=False):
     origin=checked_origin(origin)
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,24}',company_id):
         raise ValueError('Invalid company ID')
@@ -61,7 +61,7 @@ def run(origin, company_id, *, reader=fetch):
         except (OSError,ValueError,URLError,TypeError,KeyError):
             checks[name]=False
 
-    def html(marker, *, private_check=False):
+    def html(marker, *, private_check=False, proof_history=False):
         def validate(status,headers,body):
             if status!=200 or 'text/html' not in headers.get('Content-Type','') or marker not in body:
                 return False
@@ -69,7 +69,7 @@ def run(origin, company_id, *, reader=fetch):
                 return ('no-store' in headers.get('Cache-Control','')
                     and b'href="/internal/' not in body
                     and b'staff-history-json-v222' not in body
-                    and b'proof-history-json-v241' not in body)
+                    and (proof_history or b'proof-history-json-v241' not in body))
             return True
         return validate
 
@@ -77,7 +77,33 @@ def run(origin, company_id, *, reader=fetch):
         return (html(b'class="home-v210"', private_check=True)(status, headers, body)
                 and b'home_v248.css' in body and b'home-source-note-v248' in body)
     check('home','/',home_v248)
-    check('profile','/companies/'+pk+'/',html(b'class="company-v210"',private_check=True))
+    def profile(status, headers, body):
+        if not html(b'class="company-v210"', private_check=True,
+                    proof_history=expect_proof_history)(status, headers, body):
+            return False
+        if not expect_proof_history:
+            return True
+        match = re.search(rb'<script id="proof-history-json-v241" type="application/json">(.*?)</script>', body, re.S)
+        if not match or b'reference-trend-card observed-history' not in body:
+            return False
+        data = json.loads(match.group(1))
+        if not isinstance(data, dict) or set(data) != {'work','interview'}:
+            return False
+        for kind, scope in data.items():
+            if (not isinstance(scope, dict) or set(scope) != {'kind','axis_labels','points'}
+                    or scope['kind'] != kind or len(scope['axis_labels']) != 6
+                    or not isinstance(scope['points'],list) or len(scope['points']) > 24):
+                return False
+            for point in scope['points']:
+                if (not isinstance(point,dict) or set(point) != {
+                        'captured_at','break_before','coverage_count','average','axes'}
+                        or len(point['axes']) != 6):
+                    return False
+                if any(not isinstance(axis,dict) or set(axis) != {
+                        'label','score','count','sufficiency'} for axis in point['axes']):
+                    return False
+        return True
+    check('profile','/companies/'+pk+'/',profile)
     check('compare','/compare/?c='+pk,html(b'class="compare-v210"',private_check=True))
     check('guide','/evaluation-guide/',html(b'evaluation_guide_v210.js'))
     check('method','/how-it-works/',html(b'how_it_works_v210.js'))
@@ -102,8 +128,13 @@ def run(origin, company_id, *, reader=fetch):
     check('private_home_closed','/internal/home-v210-preview/',lambda s,h,b:s in (403,404))
     check('private_profile_closed','/internal/companies/'+pk+'/profile-v210/',lambda s,h,b:s in (403,404))
     check('vote_route_closed','/companies/'+pk+'/vote/',lambda s,h,b:s==404)
-    for filename,kind in [('css/home_v210.css','text/css'),('css/home_v248.css','text/css'),('css/profile_v210.css','text/css'),
-                           ('js/home_v210.js','javascript'),('js/profile_v210.js','javascript')]:
+    assets = [('css/home_v210.css','text/css'),('css/home_v248.css','text/css'),('css/profile_v210.css','text/css'),
+              ('css/evaluation_guide_v210.css','text/css'),('css/how_it_works_v210.css','text/css'),
+              ('js/home_v210.js','javascript'),('js/profile_v210.js','javascript'),
+              ('js/evaluation_guide_v210.js','javascript'),('js/how_it_works_v210.js','javascript')]
+    if expect_proof_history:
+        assets.append(('js/staff_history_v222.js','javascript'))
+    for filename,kind in assets:
         check('static_'+filename.replace('/','_'),'/static/companies/'+filename,
               lambda s,h,b,k=kind:s==200 and k in h.get('Content-Type','') and bool(b))
     return {'checks':checks,'http_smoke_passed':all(checks.values()),
@@ -115,9 +146,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--origin',required=True)
     parser.add_argument('--company-id',required=True)
+    parser.add_argument('--expect-proof-history',action='store_true')
     opts=parser.parse_args()
     try:
-        report=run(opts.origin,opts.company_id)
+        report=run(opts.origin,opts.company_id,expect_proof_history=opts.expect_proof_history)
     except (ValueError,TypeError):
         print(json.dumps({'http_smoke_passed':False,'error':'INVALID_ARGUMENT'}))
         return 1

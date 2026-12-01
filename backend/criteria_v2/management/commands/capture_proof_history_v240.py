@@ -28,5 +28,5 @@ class Command(BaseCommand):
             raise CommandError('INVALID_HISTORY_SCOPE') from None
         self.stdout.write(json.dumps({'capture':result, 'validated_points':count,
             'mode':'APPLY' if opts['apply'] else 'READ_ONLY',
-            'public_history_enabled':False, 'historical_backfill':False,
+            'public_activation_performed':False, 'historical_backfill':False,
             'source_or_commitments_in_report':False}, sort_keys=True))
