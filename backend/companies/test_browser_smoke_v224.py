@@ -380,7 +380,12 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     self.assertIn('تجربهٔ مؤثر در امتیاز',page.locator('.profile-overview-v247').inner_text())
                     self.assertEqual(page.locator('.guide-notes-v247 details').count(), 3)
                     self.assertEqual(page.locator('a[href^="/internal/"]').count(), 0)
-                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 3)
+                    overflow = page.evaluate("""() => [...document.querySelectorAll('body *')]
+                        .filter(el => { const r=el.getBoundingClientRect();return r.width>0 &&
+                            (r.right>innerWidth+3 || r.left < -3) && getComputedStyle(el).position!=='fixed'; })
+                        .slice(0,15).map(el=>[el.tagName,el.id,String(el.className).slice(0,80),
+                            Math.round(el.getBoundingClientRect().width)])""")
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 3, str(overflow))
                     page.screenshot(path=str(Path(os.environ.get(
                         'JOBIEW_BROWSER_SCREENSHOT_DIR', '/tmp/jobiew-v224-browser-ci')) /
                         f'public-profile-{width}.png'), full_page=True, animations='disabled')
