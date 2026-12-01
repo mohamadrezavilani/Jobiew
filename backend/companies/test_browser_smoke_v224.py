@@ -640,7 +640,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             page.keyboard.press('End')
             self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'10')
             page.locator('#apply').click()
-            page.wait_for_url('**/*min_*')
+            page.wait_for_function("new URLSearchParams(location.search).get(document.querySelector('#mobile-axis-controls select').name)==='10'")
             self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
             self.assertEqual(page.locator('#list article.company').count(),0)
             page.locator('.clear-filter-link').click()

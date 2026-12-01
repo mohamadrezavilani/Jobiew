@@ -54,12 +54,17 @@ def run(origin, company_id, *, reader=fetch, expect_proof_history=False):
         raise ValueError('Invalid company ID')
     pk=quote(company_id,safe='')
     checks={}
+    diagnostics={}
     def check(name,path,predicate):
         try:
             status,headers,body=reader(origin,path)
             checks[name]=bool(predicate(status,headers,body))
-        except (OSError,ValueError,URLError,TypeError,KeyError):
+            if not checks[name]:
+                diagnostics[name]={'status':status,'bytes':len(body),
+                                   'reason':'RESPONSE_CONTRACT_MISMATCH'}
+        except (OSError,ValueError,URLError,TypeError,KeyError) as error:
             checks[name]=False
+            diagnostics[name]={'reason':type(error).__name__}
 
     def html(marker, *, private_check=False, proof_history=False):
         def validate(status,headers,body):
@@ -76,7 +81,13 @@ def run(origin, company_id, *, reader=fetch, expect_proof_history=False):
     def home_v248(status, headers, body):
         return (html(b'class="home-v210"', private_check=True)(status, headers, body)
                 and b'home_v248.css' in body and b'home-source-note-v248' in body
-                and b'reference_v251.css' in body)
+                and b'reference_v251.css' in body
+                and b'data-reference-interactions="252"' in body
+                and b'home_reference_v252.js' in body
+                and b'home_reference_v252.css' in body
+                and b'id="home-discovery-v252"' in body
+                and b'class="company-map-select"' not in body
+                and b'class="card-axis-details"' not in body)
     check('home','/',home_v248)
     def profile(status, headers, body):
         if not html(b'class="company-v210"', private_check=True,
@@ -133,14 +144,15 @@ def run(origin, company_id, *, reader=fetch, expect_proof_history=False):
     check('vote_route_closed','/companies/'+pk+'/vote/',lambda s,h,b:s==404)
     assets = [('css/reference_v251.css','text/css'),('css/profile_reference_v251.css','text/css'),('css/home_v210.css','text/css'),('css/home_v248.css','text/css'),('css/profile_v210.css','text/css'),
               ('css/evaluation_guide_v210.css','text/css'),('css/how_it_works_v210.css','text/css'),
-              ('js/home_v210.js','javascript'),('js/profile_v210.js','javascript'),
+              ('js/home_v210.js','javascript'),('js/home_reference_v252.js','javascript'),
+              ('css/home_reference_v252.css','text/css'),('js/profile_v210.js','javascript'),
               ('js/evaluation_guide_v210.js','javascript'),('js/how_it_works_v210.js','javascript')]
     if expect_proof_history:
         assets.append(('js/staff_history_v222.js','javascript'))
     for filename,kind in assets:
         check('static_'+filename.replace('/','_'),'/static/companies/'+filename,
               lambda s,h,b,k=kind:s==200 and k in h.get('Content-Type','') and bool(b))
-    return {'checks':checks,'http_smoke_passed':all(checks.values()),
+    return {'checks':checks,'diagnostics':diagnostics,'http_smoke_passed':all(checks.values()),
             'user_acceptance_verified':False,'real_source_rights_verified':False,
             'load_test_performed':False,'writes_performed':False}
 

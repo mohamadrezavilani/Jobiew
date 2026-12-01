@@ -15,7 +15,7 @@ class ReleaseSmokeV245Tests(unittest.TestCase):
             return 404,{},b''
         headers={'Content-Type':'text/html','Cache-Control':'private, no-store'}
         if path=='/':
-            body=b'class="home-v210" home_v248.css home-source-note-v248 reference_v251.css'
+            body=b'class="home-v210" home_v248.css home-source-note-v248 reference_v251.css data-reference-interactions="252" home_reference_v252.js home_reference_v252.css id="home-discovery-v252"'
         elif path.startswith('/compare/'):
             body=b'class="compare-v210"'
         elif path.startswith('/companies/'):
