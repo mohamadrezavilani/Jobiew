@@ -491,3 +491,51 @@ class SingleCommandCumulativeImportTests(TestCase):
                              acknowledge_unverified_private_data=True, **args)
                 self.assertIn('"inserted": 0', output.getvalue())
                 self.assertEqual(CriteriaAnalysis.objects.count(), 1)
+
+    def test_v249_additive_release_history_and_real_capture_opt_in(self):
+        from criteria_v2.proof_history_v240 import validated_observations
+        from criteria_v2.models import CriteriaPublicScoreSnapshot
+        self.stage()
+        self.review_all()
+        self.clear_provenance(self.exps[0])
+        public = {**FLAGS, 'JOBIEW_DUAL6_PUBLICATION_ENABLED':'1',
+                  'JOBIEW_GPT6_APPROVED_PUBLICATION_ENABLED':'1'}
+        url = reverse('dual-company-release-v224', args=[self.company.pk])
+        def publish(capture=True, action='published'):
+            with patch.dict('os.environ', public):
+                page = self.client.get(url, secure=True, HTTP_HOST='jobiew.ir')
+                data = {'snapshot':page.context['token'], 'action':action,
+                        'confirm_rights':'yes', 'confirm_public':'yes',
+                        'note':'بررسی واقعی ساختگی برای آزمون ثبت مشاهدهٔ زمان انتشار.'}
+                if capture:
+                    data['capture_history'] = 'yes'
+                return self.client.post(url,data,secure=True,HTTP_HOST='jobiew.ir')
+        self.assertEqual(publish().status_code,302)
+        self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(),1)
+        self.clear_provenance(self.exps[1])
+        self.assertEqual(publish().status_code,302)
+        self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(),2)
+        with patch.dict('os.environ',public):
+            points=validated_observations(self.company)
+            self.assertEqual([p['coverage_count'] for p in points],[1,2])
+            self.assertEqual([p['axes'][0]['count'] for p in points],[1,2])
+            self.assertNotIn('commitments',str(points))
+        # An identical request must not append a fake new observation.
+        self.assertEqual(publish().status_code,302)
+        self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(),2)
+        ExperienceReviewEvent.objects.create(experience=self.exps[0],
+            review_field='copyright',decision='blocked',evidence_url='',
+            rationale='در آزمون مصنوعی حقوق منبع نخست مسدود شد.',reviewer=self.staff)
+        with patch.dict('os.environ',public):
+            self.assertEqual(validated_observations(self.company),[])
+        # Releasing only the surviving contribution begins a new chain.
+        self.assertEqual(publish().status_code,302)
+        with patch.dict('os.environ',public):
+            self.assertEqual([p['coverage_count'] for p in validated_observations(self.company)],[1])
+        self.assertEqual(publish(capture=False,action='held').status_code,302)
+        with patch.dict('os.environ',public):
+            self.assertEqual(validated_observations(self.company),[])
+        self.assertEqual(publish().status_code,302)
+        with patch.dict('os.environ',public):
+            self.assertEqual([p['coverage_count'] for p in validated_observations(self.company)],[1])
+        self.assertEqual(CriteriaPublicScoreSnapshot.objects.count(),4)

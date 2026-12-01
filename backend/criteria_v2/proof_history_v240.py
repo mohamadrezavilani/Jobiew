@@ -3,7 +3,9 @@
 V1 numeric snapshots do not record their contributing rows. V2 stores only
 private SHA256 contribution commitments plus the numeric aggregate and threshold.
 A commitment is not a secret or an authorization; it is checked against live
-released rows and the exact current release. Never serialize commitments.
+released rows and their original immutable release. V249 also permits an
+uninterrupted additive release chain with all original contributing proofs
+still eligible today. Never serialize commitments.
 """
 import hashlib
 import json
@@ -23,6 +25,7 @@ from .public_snapshot_v212 import make_safe_payload, snapshot_payload_is_valid
 SCHEMA_V2 = 'public_six_snapshot_v2'
 MAX_CONTRIBUTIONS = 6000
 MAX_POINTS = 24
+MAX_RELEASE_WINDOWS = 64
 _HEX = re.compile(r'[0-9a-f]{64}\Z')
 
 
@@ -143,39 +146,106 @@ def capture_proof_observation(company, *, kind='work', family=None, apply=False)
     return {'eligible':True, 'created':True, 'reason':'captured_now'}
 
 
-def validated_observations(company, *, kind='work', family=None):
-    """Internal numeric-only reader. Reject each invalid point as a whole.
+def _release_windows(company, current):
+    """Bounded uninterrupted additive chain, never cross a HOLD or replacement.
 
-    A former contributor must STILL pass source rights, classification,
-    current receipt, scope and score checks. A changed release excludes
-    every older point. V1 is intentionally never promoted. No public caller.
+    Each prior release must be an exact subset of its immediate successor's
+    immutable proof map. Removal, replacement, hold, malformed maps, or the
+    scan boundary end the historical window. A later re-add cannot revive it.
     """
-    from .models import CriteriaPublicScoreSnapshot
+    from .models import CriteriaCompanyReleaseEvent
+    events = list(CriteriaCompanyReleaseEvent.objects.filter(company=company)
+                  .order_by('-created_at', '-pk')[:MAX_RELEASE_WINDOWS])
+    if not events or events[0].pk != current.pk or events[0].approved_runs != current.approved_runs:
+        return {}
+    windows = {current.pk: (current, None)}
+    newer = current
+    for event in events[1:]:
+        proofs = event.approved_runs
+        if (event.decision != 'published' or not isinstance(proofs, dict) or not proofs
+                or len(proofs) > 1000 or not isinstance(newer.approved_runs, dict)
+                or any(not isinstance(key, str) or not key.isdecimal()
+                       or not isinstance(digest, str) or not _HEX.fullmatch(digest)
+                       or newer.approved_runs.get(key) != digest
+                       for key, digest in proofs.items())):
+            break
+        windows[event.pk] = (event, newer.created_at)
+        newer = event
+    return windows
+
+
+def _original_experience_ids(event, current_run_experiences):
+    """Bind old contributors to the original approved run, not just its score.
+
+    The current approved-run map must have exactly one run for the experience.
+    A historical point cannot borrow a new experience with a matching number.
+    """
+    from collections import Counter
+    multiplicity = Counter(current_run_experiences.values())
+    return {current_run_experiences[key] for key in event.approved_runs
+            if key in current_run_experiences
+            and multiplicity[current_run_experiences[key]] == 1}
+
+
+def validated_observations(company, *, kind='work', family=None):
+    """Numeric-only historical reader with live revocation and no backfill.
+
+    Current and earlier uninterrupted additive releases may contribute points
+    only if all original scores, source rights, receipts and scope still pass.
+    Dropped/replaced proofs and holds end the chain. V1 is never promoted.
+    """
+    from .models import CriteriaAnalysis, CriteriaPublicScoreSnapshot
     _validate_scope(kind, family)
     release, live = _live_rows(company, kind, family)
     if not release or not live:
         return []
-    candidates = CriteriaPublicScoreSnapshot.objects.filter(company=company,
-        release_event=release, source_kind=kind, source='ai', family=family or '',
-        schema_version=SCHEMA_V2).order_by('-captured_at', '-pk')[:MAX_POINTS]
+    windows = _release_windows(company, release)
+    if not windows:
+        return []
+    candidates = CriteriaPublicScoreSnapshot.objects.filter(
+        company=company, release_event_id__in=windows, source_kind=kind,
+        source='ai', family=family or '', schema_version=SCHEMA_V2
+    ).order_by('-captured_at', '-pk')[:MAX_POINTS]
     points = []
     gap = False
+    old_lookups = {}
+    current_run_experiences = None
+    now = timezone.now()
     for row in reversed(list(candidates)):
         data = row.data
+        original, upper = windows[row.release_event_id]
         if (not proof_payload_valid(data, kind)
-                or row.captured_at > timezone.now() or row.captured_at < release.created_at
-                or row.fingerprint != proof_fingerprint(release.pk, kind, family, data)):
+                or row.captured_at > now or row.captured_at < original.created_at
+                or (upper is not None and row.captured_at >= upper)
+                or row.fingerprint != proof_fingerprint(original.pk, kind, family, data)):
             gap = True
             continue
-        if not all(token in live for token in data['commitments']):
+        if original.pk == release.pk:
+            lookup = live
+        else:
+            if current_run_experiences is None:
+                # Read only primary keys; never fetch or return private source text.
+                current_run_experiences = {
+                    str(pk): exp for pk, exp in CriteriaAnalysis.objects.filter(
+                        pk__in=list(release.approved_runs), experience__company=company,
+                        experience__source_kind=kind).values_list('pk','experience_id')
+                }
+            if original.pk not in old_lookups:
+                allowed = _original_experience_ids(original, current_run_experiences)
+                old_lookups[original.pk] = {
+                    _commitment(original.pk, kind, family, value): value
+                    for value in live.values() if value[0] in allowed
+                }
+            lookup = old_lookups[original.pk]
+        if not all(token in lookup for token in data['commitments']):
             gap = True
             continue
-        observed = [live[token] for token in data['commitments']]
+        observed = [lookup[token] for token in data['commitments']]
         aggregate = _aggregate(kind, observed, data['threshold'])
         if aggregate != data['aggregate']:
             gap = True
             continue
-        points.append({'captured_at':row.captured_at, 'break_before': gap, **aggregate})
+        points.append({'captured_at':row.captured_at, 'break_before':gap, **aggregate})
         gap = False
     if points:
         fresh_release, fresh = _live_rows(company, kind, family)

@@ -207,6 +207,11 @@ def company_release(request, pk):
         return HttpResponse('RELEASE_CONFIRMATION_REQUIRED_OR_STALE', status=400)
     if action == 'published' and request.POST.get('confirm_rights') != 'yes':
         return HttpResponse('SOURCE_RIGHTS_CONFIRMATION_REQUIRED', status=400)
+    capture_requested = request.POST.get('capture_history') == 'yes'
+    if capture_requested and (action != 'published' or not
+            request.user.has_perm('criteria_v2.add_criteriapublicscoresnapshot')):
+        raise PermissionDenied('History capture requires separate permission and publication')
+    captured = []
     with transaction.atomic():
         company = Company.objects.select_for_update().get(pk=pk)
         list(PublicExperience.objects.select_for_update().filter(company=company)
@@ -231,6 +236,21 @@ def company_release(request, pk):
         CriteriaCompanyReleaseEvent.objects.create(
             company=company, reviewer=request.user, decision=action,
             approved_runs=confirmed if action == 'published' else {}, note=note)
+        if capture_requested:
+            # Explicitly selected by a permitted manager. No invented earlier
+            # date or public-history activation; capture only the new release.
+            from .proof_history_v240 import capture_proof_observation
+            for kind in ('work', 'interview'):
+                captured.append(capture_proof_observation(company, kind=kind, apply=True))
+    if capture_requested:
+        count = sum(int(item['created']) for item in captured)
+        if count:
+            messages.success(request, f'{count} مشاهدهٔ واقعی تاریخچه برای این انتشار ثبت شد.')
+        if any(not item['created'] and item['reason'] not in ('no_current_proof','already_current')
+               for item in captured):
+            messages.warning(request, 'ثبت بخشی از تاریخچه ممکن نشد؛ از میز کار شرکت دوباره بررسی کن.')
+        elif not count:
+            messages.info(request, 'مشاهدهٔ تازهٔ قابل ثبت وجود نداشت؛ تاریخچه را از میز کار بررسی کن.')
     messages.success(request, ('انتشار امتیازهای تأییدشدهٔ این شرکت ثبت شد. '
         if action == 'published' else 'انتشار امتیازهای این شرکت متوقف شد. ') +
         'نمایش عمومی فقط با گیت‌های جداگانه و بازبینی زندهٔ مجوز منبع ممکن است.')

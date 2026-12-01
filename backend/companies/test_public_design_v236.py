@@ -49,7 +49,10 @@ class PublicDesignV236Tests(TestCase):
         self.assertTemplateUsed(archive, 'companies/detail.html')
         self.assertContains(home, 'action="/"')
         self.assertContains(profile, 'action="' + self.profile + '"')
-        self.assertContains(profile, '?tab=work')
+        self.assertNotContains(profile, '?tab=work')
+        # Legacy metadata URL remains available without exposing raw source text.
+        self.assertNotContains(archive, 'V236_PRIVATE_TITLE')
+        self.assertNotContains(archive, 'V236_PRIVATE_BODY')
         for response in (home, profile):
             for secret in ('V236_PRIVATE_TITLE', 'V236_PRIVATE_BODY', 'V236_PRIVATE_SCORE',
                            'staff-history-json-v222', '/internal/companies/', '/internal/home-v210-preview/'):
