@@ -201,7 +201,15 @@ def discovery_context(request, *, map_only=False):
                     else:
                         accepted = list(qs)
                     if sort in ('ai_score', 'ai_count'):
-                        accepted.sort(key=lambda company: _score_sort(company, approved, sort))
+                        if map_only and sort == 'ai_count':
+                            # Reference sorts by source count, without an extra
+                            # score ranking when counts tie.
+                            accepted.sort(key=lambda company: (
+                                -approved.get(company.pk, {}).get('sources', {}).get(
+                                    'ai', {}).get('coverage_count', 0),
+                                company.display_name, company.pk))
+                        else:
+                            accepted.sort(key=lambda company: _score_sort(company, approved, sort))
                     scorecards = {
                         company.pk: approved[company.pk] for company in accepted
                         if company.pk in approved

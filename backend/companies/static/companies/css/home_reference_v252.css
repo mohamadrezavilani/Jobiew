@@ -39,3 +39,10 @@
 .home-v210 .drawer .mobile-axis-control select{width:100%;min-width:0;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:7px;background:white}
 @media(min-width:651px){.home-v210 .drawer[data-enhanced] .mobile-axis-controls{display:none}}
 @media(max-width:650px){.home-v210 .drawer .hint-desktop{display:none}.home-v210 .drawer .hint-mobile{display:block}.home-v210 .drawer #hex{max-width:280px}.home-v210 .drawer .context-fields select{font-size:13px}.home-v210 .drawer .hexwrap{padding-bottom:8px}.home-v210 .drawer .dcontent{padding:12px}.home-v210 .drawer .mobile-axis-control label{font-size:11px;line-height:1.8}.home-v210 .radarpopup{padding:10px}}
+
+.home-v210 .drawer[data-enhanced] .mobile-axis-control select{display:none}
+.home-v210 .drawer .mobile-axis-range{width:100%;accent-color:var(--filter-accent);margin:3px 0}
+.home-v210 .drawer .mobile-axis-range[hidden]{display:none}
+.home-v210 .drawer .demo-ring-v252{animation:jobiew-drag-demo 2.2s ease-in-out infinite;transform-box:fill-box}
+@keyframes jobiew-drag-demo{0%,100%{transform:translateY(0)}50%{transform:translateY(-80px)}}
+@media(prefers-reduced-motion:reduce){.home-v210 .drawer .demo-ring-v252{animation:none}}

@@ -188,7 +188,8 @@
     </svg></div>
     <div class="mobile-axis-controls" id="mobile-axis-controls">
     {% for axis in filter_axes %}
-    <div class="mobile-axis-control"><label><input type="checkbox" class="axis-enabled" data-enable="{{ forloop.counter0 }}" {% if axis.minimum != None %}checked{% endif %}>{{ axis.label }}</label>
+    <div class="mobile-axis-control"><label><input type="checkbox" class="axis-enabled" data-enable="{{ forloop.counter0 }}" {% if axis.minimum != None %}checked{% endif %}><span class="mobile-axis-label">{{ axis.label }}</span></label>
+      <input class="mobile-axis-range" type="range" min="1" max="10" step="1" value="{{ axis.minimum|default_if_none:'1' }}" data-range="{{ forloop.counter0 }}" aria-label="حداقل امتیاز {{ axis.label }}" hidden>
       <select aria-label="{{ axis.label }}" name="{{ axis.name }}" data-axis-index="{{ forloop.counter0 }}" data-axis-label="{{ axis.label }}"><option value="">بدون شرط</option>{% for i in filter_scores %}<option value="{{ i }}"{% if i == axis.minimum %} selected{% endif %}>حداقل {{ i }}</option>{% endfor %}</select>
     </div>
     {% endfor %}</div>

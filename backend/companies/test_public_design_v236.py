@@ -165,7 +165,7 @@ class PublicDesignV236Tests(TestCase):
         reviewer=get_user_model().objects.filter(is_superuser=True).first()
         for company in (self.company,other,excluded):
             CriteriaCompanyReleaseEvent.objects.create(company=company,reviewer=reviewer,
-                decision='published',approved_runs={},note='Synthetic release for sorted test.')
+                decision='published',approved_runs={'1':'a'*64},note='Synthetic release for sorted test.')
         def scores(company, kind, family=None):
             ai=blank_source(kind)
             ai.update(available=True,coverage_count=2 if company==self.company else 7,scored_axes=1)

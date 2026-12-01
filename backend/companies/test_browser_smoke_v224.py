@@ -48,7 +48,6 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                 source_url='https://example.test/browser-v224-'+kind,
                 content_sha256=('a' if kind == 'work' else 'b') * 64,
             )
-        self.approve_test_location(self.company)
         self.client.force_login(self.staff)
         self.session_cookie = self.client.cookies[settings.SESSION_COOKIE_NAME].value
         self.flags = {
@@ -353,6 +352,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
 
     def test_anonymous_public_design_candidate_desktop_and_mobile(self):
         from unittest.mock import patch
+        self.approve_test_location(self.company)
         flags = {**self.flags, 'JOBIEW_PUBLIC_DESIGN_V236_ENABLED':'1',
                  'JOBIEW_HOMEPAGE_PUBLIC_ENABLED':'1',
                  'JOBIEW_STAGING_RELEASED_AI_PREVIEW_ENABLED':'0',
@@ -493,6 +493,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
 
     def test_home_many_rows_and_released_score_stay_inside_reference_workspace(self):
         from unittest.mock import patch
+        self.approve_test_location(self.company)
         from companies.public_scorecard_v210 import blank_source
         from companies.discovery_v211 import discovery_context
         for index in range(23):
@@ -547,8 +548,12 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                         directory=Path(os.environ.get('JOBIEW_BROWSER_SCREENSHOT_DIR','/tmp/jobiew-v224-browser-ci'))
                         directory.mkdir(parents=True,exist_ok=True)
                         page.screenshot(path=str(directory/'reference-home-1440.png'),full_page=False,animations='disabled')
-                    page.locator('.radartrigger[data-source="ai"]').first.hover()
-                    self.assertTrue(page.locator('#radarpopup').is_visible())
+                    trigger=page.locator('.radartrigger[data-source="ai"]').first
+                    if width<=650:
+                        trigger.click()
+                    else:
+                        trigger.hover()
+                    page.locator('#radarpopup').wait_for(state='visible')
                     self.assertEqual(page.locator('#radarpopup svg').count(),1)
                     page.locator('#open').click()
                     self.assertEqual(page.locator('#handles .knob').count(),6)
@@ -611,6 +616,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
 
     def test_v252_public_ajax_and_reference_controls(self):
         from unittest.mock import patch
+        self.approve_test_location(self.company)
         for index in range(25):
             c=Company.objects.create(id='v252-browser-'+str(index),
                 display_name='شرکت نقشه '+str(index),source_name='synthetic',
@@ -640,11 +646,11 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             page.keyboard.press('End')
             self.assertEqual(page.locator('#mobile-axis-controls select').first.input_value(),'10')
             page.locator('#apply').click()
-            page.wait_for_function("new URLSearchParams(location.search).get(document.querySelector('#mobile-axis-controls select').name)==='10'")
+            page.wait_for_url(lambda url: 'min_'+axes_for('work')[0].key+'=10' in url)
             self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
             self.assertEqual(page.locator('#list article.company').count(),0)
             page.locator('.clear-filter-link').click()
-            page.wait_for_function("!new URLSearchParams(location.search).has('min_'+document.querySelector('#mobile-axis-controls select').name.slice(4))")
+            page.wait_for_url(lambda url: 'min_' not in url)
             page.locator('[data-mode="interview"]').click()
             page.wait_for_url('**/*mode=interview*')
             self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
@@ -652,6 +658,6 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
             page.locator('[data-mode="work"]').click()
             page.wait_for_url('**/*mode=work*')
             page.locator('#search').fill('بدون مکان')
-            page.wait_for_function("new URLSearchParams(location.search).get('q')==='بدون مکان'")
+            page.wait_for_url(lambda url: 'q='+quote('بدون مکان').replace('%20','+') in url or 'q='+quote('بدون مکان') in url)
             self.assertEqual(page.locator('#list article.company').count(),0)
             self.assertEqual(page.evaluate('window.referenceNavigationSentinel'),252)
