@@ -54,6 +54,12 @@
     });
   }
 
+  // Server-authoritative sorting, with the original submit button as no-JS fallback.
+  const sort = document.getElementById('sort');
+  if (sort && sort.form) {
+    sort.form.classList.add('sort-live-v251');
+    sort.addEventListener('change', () => sort.form.requestSubmit());
+  }
   const mapEl = document.getElementById('home-map');
   const fallback = document.getElementById('map-fallback');
   const mapcount = document.getElementById('mapcount');
@@ -166,7 +172,7 @@
         content.dir = 'rtl';
         content.appendChild(link);
         const popup = new maplibregl.Popup({offset: 20}).setDOMContent(content);
-        const marker = new maplibregl.Marker({color:'#21A6A0'})
+        const marker = new maplibregl.Marker({color:body.dataset.evaluation === 'interview' ? '#21A6A0' : '#2876B9'})
           .setLngLat(coords).setPopup(popup).addTo(map);
         markers.set(id, marker);
         const pin = marker.getElement();

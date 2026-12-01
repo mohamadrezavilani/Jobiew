@@ -380,6 +380,9 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     self.assertTrue(page.locator('.profile-compare-action').is_visible())
                     self.assertIn('تجربهٔ مؤثر در امتیاز',page.locator('.profile-overview-v247').inner_text())
                     self.assertEqual(page.locator('.guide-notes-v247 details').count(), 3)
+                    self.assertEqual(page.locator('.company-summary-score .summary-source-score').count(),4)
+                    self.assertEqual(page.locator('.source-tabs-v251 [aria-disabled=true]').count(),4)
+                    self.assertEqual(page.locator('.radial-axis-v251').count(),12)
                     self.assertEqual(page.locator('a[href^="/internal/"]').count(), 0)
                     overflow = page.evaluate("""() => [...document.querySelectorAll('body *')]
                         .filter(el => { const r=el.getBoundingClientRect();return r.width>0 &&
@@ -513,7 +516,9 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     self.assertEqual(page.locator('.home-source-note-v248').count(),1)
                     self.assertEqual(page.locator('.score-main-v248').count(),1)
                     self.assertEqual(page.locator('.small-hex circle').count(),2)
-                    self.assertEqual(page.locator('.home-compare-v248:visible').count(),1)
+                    self.assertEqual(page.locator('.small-hex.score-main-v248 text').count(),1)
+                    self.assertEqual(page.locator('#compare-nav:visible,.home-compare-v248:visible').count(),1)
+                    self.assertEqual(page.locator('.companypreview .miniradar').count(),48)
                     self.assertTrue(page.locator('#mapcount').is_hidden())
                     bounds=page.evaluate("""() => {
                         const list=document.querySelector('#list'), map=document.querySelector('.mapbox'),
@@ -522,7 +527,7 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                         return {width:document.documentElement.scrollWidth, listWidth:list.clientWidth,
                             listScrollWidth:list.scrollWidth, listHeight:list.clientHeight,
                             listScrollHeight:list.scrollHeight, rowHeight:row.getBoundingClientRect().height,
-                            mapTop:a.top,panelTop:p.top,mapLeft:a.left,panelRight:p.right};
+                            mapTop:a.top,panelTop:p.top,mapLeft:a.left,panelRight:p.right,mapWidth:a.width,panelWidth:p.width,workspaceHeight:document.querySelector('.workspace').getBoundingClientRect().height};
                     }""")
                     self.assertLessEqual(bounds['width'],width+3,bounds)
                     self.assertLessEqual(bounds['listScrollWidth'],bounds['listWidth']+2,bounds)
@@ -531,6 +536,9 @@ class RealBrowserSmokeV224Tests(StaticLiveServerTestCase):
                     if width>900:
                         self.assertAlmostEqual(bounds['mapTop'],bounds['panelTop'],delta=2)
                         self.assertGreaterEqual(bounds['mapLeft']+2,bounds['panelRight'])
+                        self.assertAlmostEqual(bounds['workspaceHeight'],680,delta=2)
+                        self.assertAlmostEqual(bounds['panelWidth'],460 if width>1100 else 420,delta=3)
+                        self.assertGreater(bounds['mapWidth'],bounds['panelWidth'])
                     page.locator('.card-axis-details summary').click()
                     self.assertTrue(page.locator('.card-axis-details').evaluate('(el)=>el.open'))
                     self.assertEqual(page.locator('.card-axis-details li').count(),6)

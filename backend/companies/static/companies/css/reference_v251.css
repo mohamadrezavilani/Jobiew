@@ -1,0 +1,12 @@
+/* Public reference typography and header details. The exact font in the
+   supplied design is Vazirmatn, not the old Vazir family. Use the official
+   versioned upstream font with a same-origin optional deployment cache.
+   No font binaries or embedded demo data in this commit. */
+@font-face{font-family:Vazirmatn;src:local('Vazirmatn'),url('../fonts/Vazirmatn-v33.003.woff2') format('woff2'),url('https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/webfonts/Vazirmatn%5Bwght%5D.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{--jobiew-persian-font:Vazirmatn,Vazir,Tahoma,'Noto Sans Arabic',sans-serif}
+body.home-v210,body.company-v210{background:radial-gradient(ellipse at 85% 90px,var(--halo-strong) 0,transparent 620px),radial-gradient(ellipse at 10% 95%,var(--halo-strong) 0,transparent 620px),var(--halo-base);font-family:var(--jobiew-persian-font)}
+.top .btn.deferred-action{opacity:.68;cursor:not-allowed}
+.company-v210 .company-rating-action .deferred-action{opacity:.68;cursor:not-allowed}
+.top .actions .btn.primary{background:#07577d;color:#fff;border-color:#07577d}
+body svg text{font-family:var(--jobiew-persian-font)}
+body :is(a,button,input,select,summary):focus-visible{outline:2px solid #087d89;outline-offset:3px}

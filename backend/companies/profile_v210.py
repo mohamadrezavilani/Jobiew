@@ -99,6 +99,7 @@ def render_design(request, pk, *, private):
     company = get_object_or_404(Company, pk=pk)
     qs = _public_experience_queryset(company)
     work_qs = qs.filter(source_kind='work')
+    all_work_count = work_qs.count()
     family_coverage = audited_family_coverage(company=company)
     family_counts = family_coverage['listable_metadata_by_family']
     if family is not None:
@@ -123,7 +124,7 @@ def render_design(request, pk, *, private):
     verified_location = verified_company_locations().filter(company=company).first()
     response = render(request, 'companies/profile_v210.html', {
         **sufficiency_context(),
-        'company': company, 'work': work, 'interview': interview,
+        'company': company, 'work': work, 'interview': interview, 'all_work_count': all_work_count,
         'scopes': (work, interview),
         'verified_location': verified_location,
         'family_options': [(key, label, family_counts[key]) for key, label in JOB_FAMILIES],
